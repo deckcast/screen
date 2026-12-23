@@ -1,0 +1,40 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "deckcast-screen",
+  "version": "0.1.0",
+  "description": "DeckCast Screen: a video and karaoke player for the screens of a venue",
+  "license": "GPL-3.0-or-later",
+  "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
+  "dependencies": [
+    "nlohmann-json",
+    "benchmark",
+    "gtest",
+    "miniaudio",
+    "libebur128",
+    "pffft",
+    "curl",
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": [
+        "avcodec",
+        "avformat",
+        "swresample",
+        "swscale",
+        "mp3lame",
+        "opus",
+        "vorbis"
+      ]
+    },
+    {
+      "name": "freetype",
+      "default-features": false
+    },
+    {
+      "name": "harfbuzz",
+      "default-features": false
+    },
+    "stb",
+    "xxhash"
+  ]
+}
