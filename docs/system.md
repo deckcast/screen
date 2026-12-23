@@ -72,4 +72,6 @@ The log and the statistics are in memory, so the player does not write to the ca
 python3 system/test/boot_test.py build/system-pi3/images
 ```
 
-QEMU is not a Raspberry Pi. It cannot test the start time, the hardware decoder, the display planes, Wi-Fi, the temperature, the hardware watchdog and the log after a panic. These tests need the board.
+The display of QEMU has one plane, so there the processor mixes the layers. The virtual display driver of Linux (`vkms`, kernel 6.18) tested the YUV and RGB planes with a video of 1024x576: 30 frames a second, and no frame that the processor mixed. That driver cannot scale.
+
+QEMU is not a Raspberry Pi. It cannot test the start time, the hardware decoder, the scaler of the display, Wi-Fi, the temperature, the hardware watchdog and the log after a panic. These tests need the board.

@@ -30,7 +30,7 @@ namespace dc::screen::app {
 struct ShowStatus {
     u64 frames{0};            ///< The frames that went to the output.
     bool lyrics_open{false};  ///< The lyrics are on the screen.
-    bool main_lost{false};    ///< The backup or a message replaces the main video.
+    bool backup_open{false};  ///< The backup replaces the main video.
     bool has_video{false};    ///< The options name a main video.
     VideoStats video;         ///< The numbers of the main video.
 };

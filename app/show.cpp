@@ -88,7 +88,7 @@ ShowStatus Show::status() const {
     ShowStatus s;
     s.frames = frames_;
     s.lyrics_open = player_.lyrics_open();
-    s.main_lost = player_.main_lost();
+    s.backup_open = player_.main_lost() && !options_.backup.empty();
     s.has_video = main_ != nullptr;
     if (main_ != nullptr) {
         s.video = main_->stats();

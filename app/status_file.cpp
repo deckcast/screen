@@ -49,7 +49,7 @@ std::string format_status(const ShowStatus& show, const FrameTimes::Summary& tim
     const std::pair<const char*, std::string> lines[]{
         {"updated", decimal(now)},
         {"video", show.has_video ? to_string(v.state) : "none"},
-        {"backup", show.main_lost ? "yes" : "no"},
+        {"backup", show.backup_open ? "yes" : "no"},
         {"lyrics", show.lyrics_open ? "yes" : "no"},
         {"decoder", v.decoder},
         {"video_size", v.size.width > 0 ? std::to_string(v.size.width) + "x" + std::to_string(v.size.height) : ""},
