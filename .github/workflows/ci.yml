@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds Screen with core (the external/core submodule) and runs the unit tests on every supported platform.
+# The jobs are in the shared program CI of deckcast/.github (.github/workflows/app-ci.yml). Its docs give the
+# cache rules and the test selection.
+name: CI
+
+# Changes that touch only documentation do not run the compiler jobs (project policy).
+# Documentation changes only update the website.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE"
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE"
+  # The nightly run tests all the code, also the code that no pull request changed.
+  schedule:
+    - cron: "52 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the older run of the same pull request. On main, the run in progress
+# finishes, and a new push replaces the run that waits in the queue, so main tests only its newest commit.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: deckcast/.github/.github/workflows/app-ci.yml@main
+    with:
+      program: Screen
+      bench-prefix: screen
+      source-dirs: libs app
+      # The default jobs of the shared CI, and the thread sanitizer: each video has a decode thread.
+      matrix: >-
+        [
+          {"os": "windows-2022", "preset": "windows-msvc-ninja", "triplet": "x64-windows", "msvc_arch": "x64", "save_vcpkg": true},
+          {"os": "ubuntu-24.04", "preset": "linux-gcc", "triplet": "x64-linux", "save_vcpkg": true},
+          {"os": "ubuntu-24.04", "preset": "linux-clang", "triplet": "x64-linux", "save_vcpkg": false},
+          {"os": "ubuntu-24.04", "preset": "asan", "triplet": "x64-linux", "save_vcpkg": false},
+          {"os": "ubuntu-24.04", "preset": "tsan", "triplet": "x64-linux", "save_vcpkg": false},
+          {"os": "macos-latest", "preset": "macos-clang", "triplet": "arm64-osx", "save_vcpkg": true}
+        ]
