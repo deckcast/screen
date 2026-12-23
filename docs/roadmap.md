@@ -2,7 +2,7 @@
 
 | Step | Contents | State |
 | --- | --- | --- |
-| 1 | Measure video decode, start time and temperature on real boards | Not started |
+| 1 | Measure video decode, start time and temperature on real boards. The first test board is a Raspberry Pi 3. | Not started |
 | 2 | The player in a window: streams, lyrics, CD+G and layouts | This version |
 | 3 | The system for the device: a small Linux with a fast start, no messages on the screen, a restart after each failure, SSH and SNMP | Not started |
 | 4 | Pairing and control from the DeckCast programs | Not started |
