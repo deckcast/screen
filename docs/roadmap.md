@@ -2,12 +2,21 @@
 
 | Step | Contents | State |
 | --- | --- | --- |
-| 1 | Measure video decode, start time and temperature on real boards. The first test board is a Raspberry Pi 3. | Not started |
+| 1 | Measure video decode, start time and temperature on real boards. The first test board is a Raspberry Pi 3. | The image for the test is ready |
 | 2 | The player in a window: streams, lyrics, CD+G and layouts | This version |
-| 3 | The system for the device: a small Linux with a fast start, no messages on the screen, a restart after each failure, SSH and SNMP | Not started |
+| 3 | The system for the device: a small Linux with a fast start, no messages on the screen, a restart after each failure, SSH and SNMP | First image for the Raspberry Pi 3. It ran only in an emulator |
 | 4 | Pairing and control from the DeckCast programs | Not started |
 | 5 | The same time on all screens, and the delay of the sound in the room | Not started |
 | 6 | Signed updates | Not started |
+
+Open points of step 3:
+
+- The numbers of the real board: the start time, the frames with the hardware decoder, and the temperature.
+- Video from the decoder to the display with no copy.
+- The decoder as a process of its own, with no other rights.
+- Two copies of the system on the card. They come with the signed updates.
+- Our own table for SNMP. It needs a number from IANA. Until then, the values are in the "extend" table of net-snmp.
+- The statistics box on the TV.
 
 Open points of step 2:
 

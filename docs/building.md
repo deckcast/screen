@@ -29,11 +29,14 @@ cmake --build --preset dev
 
 On Linux, the `dev` preset needs the development packages of FFmpeg, libcurl, xxHash, FreeType, HarfBuzz, X11, Wayland and xkbcommon.
 
+On Linux, the output for the device also needs `libdrm-dev`. The card image has its own build: see [system.md](system.md).
+
 The options of Screen:
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | `SCREEN_BUILD_APP` | `ON` | Build the window program `deckcast-screen`. |
+| `SCREEN_WITH_DISPLAY` | `auto` | Build the output for display hardware. `auto` builds it when libdrm is there. |
 | `SCREEN_BUILD_TESTS` | `ON` | Build the GoogleTest programs. |
 | `SCREEN_BUILD_BENCHMARKS` | `OFF` | Build the Google Benchmark programs. The presets set it to `ON`. |
 

@@ -5,6 +5,7 @@
 | Part | Location | Function |
 | --- | --- | --- |
 | `screen_player` | `libs/player` | The player: the sources, the layouts, the mix and the change to the backup. It has no window. |
+| `screen_display` | `libs/display` | The output of the device: the display hardware of Linux |
 | `screen_app` | `app` | The options, the sound of the song, and the window |
 | `deckcast-screen` | `app/main.cpp` | The program |
 
@@ -23,6 +24,7 @@ LayerSource                 a picture that can go on the screen
 └── CdgSource               CD+G graphics                           + ClockFollower
 
 ScreenOutput                a screen that shows layers
+├── DisplayOutput           the full screen of a TV: the display hardware mixes the layers
 └── MixedOutput             mixes the layers in memory
     ├── WindowOutput        a window on a PC
     └── PictureOutput       a picture in memory, for PNG files and tests
@@ -30,7 +32,12 @@ ScreenOutput                a screen that shows layers
 
 `ClockFollower` is a mixin. It gives a source the position in the song, from a `SongClock`.
 
-The finished device adds one more `ScreenOutput`. It gives each layer to a plane of the display hardware, and the hardware does the mix.
+`DisplayOutput` uses the DRM/KMS interface of Linux with atomic updates. Each layer goes to a plane of the display hardware:
+
+- A video goes in as YUV planes. The hardware scales it and converts its colors, so the processor only copies the frame. The copy stays until the decoder and the display can share memory.
+- The lyrics and the messages go in as RGB, at the size of their place. They are drawn only when they change.
+- The hardware checks each new arrangement of planes first. When it refuses, the processor mixes the layers, and one plane shows the result. Thus the output also works on display hardware with only one plane.
+- Two buffers for each plane change places at the refresh of the TV, so that no half picture shows.
 
 ## 3 One frame
 

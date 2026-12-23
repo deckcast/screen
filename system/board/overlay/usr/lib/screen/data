@@ -1,0 +1,45 @@
+#!/bin/bash
+# Prepares the data partition. The first start makes it as large as the card. When it cannot be used, memory takes its
+# place: the screen works, but does not keep the data.
+source /usr/lib/screen/common.sh
+log_as data
+
+card=$(<$RUN/card)
+part=${card}3
+disk=${card%p}
+wait_for_picture
+
+# Uses the free space after the partition, if there is more than 64 MB. resize2fs does nothing when the file system has
+# the size of the partition. It runs at each start, because the power can go between the two steps.
+grow() {
+    local name=${part#/dev/} disk_name=${disk#/dev/} end size
+    end=$(($(<"/sys/class/block/$name/start") + $(<"/sys/class/block/$name/size")))
+    size=$(<"/sys/class/block/$disk_name/size")
+    if ((size - end > 131072)); then
+        echo "The data partition becomes larger"
+        echo ', +' | sfdisk --no-reread --no-tell-kernel -q -N 3 "$disk" && partx -u -n 3 "$disk"
+    fi
+    resize2fs "$part"
+}
+
+# The codes 0 and 1 are a correct file system. All other codes need more than an automatic repair.
+e2fsck -p "$part"
+if (($? <= 1)) && mount -t ext4 -o noatime,commit=30 "$part" /data; then
+    grow
+else
+    echo "The data partition is damaged. The screen uses memory until the next start"
+    mount -t tmpfs tmpfs /data
+fi
+mkdir -p /data/videos
+
+# The kernel log of a crash.
+mount -t pstore pstore /sys/fs/pstore 2>/dev/null
+if compgen -G '/sys/fs/pstore/*' >/dev/null; then
+    crash=/data/crash/$(date +%s)
+    mkdir -p "$crash"
+    cp /sys/fs/pstore/* "$crash" && rm -f /sys/fs/pstore/*
+    echo "The system started again after a crash. The log is in $crash"
+    # Only the last 10 crashes.
+    find /data/crash -mindepth 1 -maxdepth 1 -type d | sort | head -n -10 | xargs -r rm -r
+fi
+touch $RUN/data-ready

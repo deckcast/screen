@@ -13,11 +13,16 @@ on:
       - "docs/**"
       - "**/*.md"
       - "LICENSE"
+      # system.yml tests the card image.
+      - "system/**"
+      - ".github/workflows/system.yml"
   pull_request:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
       - "LICENSE"
+      - "system/**"
+      - ".github/workflows/system.yml"
   # The nightly run tests all the code, also the code that no pull request changed.
   schedule:
     - cron: "52 3 * * *"
@@ -39,6 +44,10 @@ jobs:
       program: Screen
       bench-prefix: screen
       source-dirs: libs app
+      # The list of the shared CI, and libdrm for the output of the device.
+      linux-packages: >-
+        ninja-build ccache nasm autoconf autoconf-archive automake libtool libx11-dev xvfb xauth libgl1-mesa-dri
+        libwayland-dev wayland-protocols libxkbcommon-dev weston libdrm-dev
       # The default jobs of the shared CI, and the thread sanitizer: each video has a decode thread.
       matrix: >-
         [

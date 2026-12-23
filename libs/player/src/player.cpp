@@ -98,6 +98,11 @@ std::vector<Layer> Player::place(Layer video, bool lyrics_changed, PixelSize scr
     ScreenLayout layout{{0, 0, screen.width, screen.height}, {}, true};
     if (lyrics_open_) {
         layout = make_layout(settings_, screen, {video_shape, lyrics_shape});
+        // A window would cover a part of the message. The guests need the lyrics more, so the lyrics get the screen.
+        if (video.source == &message_ && layout.lyrics_on_top) {
+            layout.lyrics = {0, 0, screen.width, screen.height};
+            video.source = nullptr;
+        }
     }
     video.area = fit_inside(layout.video, video_shape);
     const Layer lyrics{lyrics_open_ ? lyrics_.get() : nullptr, fit_inside(layout.lyrics, lyrics_shape), lyrics_changed};

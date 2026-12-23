@@ -1,0 +1,20 @@
+# What BusyBox init starts. The player starts first. All other parts wait for its first picture.
+# "respawn" starts a program again when it stops.
+null::sysinit:/usr/lib/screen/early
+
+null::respawn:/usr/lib/screen/run watchdog
+null::respawn:/usr/lib/screen/run player
+
+null::respawn:/usr/lib/screen/run log
+null::respawn:/usr/lib/screen/run kernel-log
+null::once:/usr/lib/screen/data
+null::respawn:/usr/lib/screen/run network eth0
+null::respawn:/usr/lib/screen/run wifi
+null::respawn:/usr/lib/screen/run network wlan0
+null::respawn:/usr/lib/screen/run time
+null::respawn:/usr/lib/screen/run name
+null::respawn:/usr/lib/screen/run ssh
+null::respawn:/usr/lib/screen/run snmp
+null::respawn:/usr/lib/screen/run health
+
+null::shutdown:/usr/lib/screen/stop

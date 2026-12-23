@@ -17,10 +17,31 @@ Result<Options> parse(const std::vector<std::string>& args) {
 
 /// Each option stores its value.
 TEST(Options, ReadsAllValues) {
-    const auto parsed =
-        parse({"--video",        "a.mp4",   "--backup", "b.mp4",     "--lyrics",     "c.lrc",    "--song",
-               "c.flac",         "--start", "12",       "--layout",  "video-window", "--corner", "top-left",
-               "--window-width", "40",      "--size",   "1920x1080", "--screenshot", "out.png",  "--stats"});
+    const auto parsed = parse({"--video",
+                               "a.mp4",
+                               "--backup",
+                               "b.mp4",
+                               "--lyrics",
+                               "c.lrc",
+                               "--song",
+                               "c.flac",
+                               "--start",
+                               "12",
+                               "--layout",
+                               "video-window",
+                               "--corner",
+                               "top-left",
+                               "--window-width",
+                               "40",
+                               "--size",
+                               "1920x1080",
+                               "--screenshot",
+                               "out.png",
+                               "--stats",
+                               "--display",
+                               "--hardware-decode",
+                               "--status-file",
+                               "state"});
     ASSERT_TRUE(parsed.ok()) << parsed.error().message;
     const Options& o = parsed.value();
     EXPECT_EQ(o.video, "a.mp4");
@@ -34,6 +55,9 @@ TEST(Options, ReadsAllValues) {
     EXPECT_EQ(o.size, (PixelSize{1920, 1080}));
     EXPECT_EQ(o.screenshot, "out.png");
     EXPECT_TRUE(o.stats);
+    EXPECT_TRUE(o.display);
+    EXPECT_TRUE(o.hardware);
+    EXPECT_EQ(o.status_file, "state");
     EXPECT_FALSE(o.help);
 }
 

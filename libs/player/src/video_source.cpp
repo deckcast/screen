@@ -154,6 +154,7 @@ void VideoSource::decode_main() {
     options.live = settings_.live;
     options.looping = settings_.loop;
     options.threads = settings_.threads;
+    options.hardware = settings_.hardware;
     options.timeout = settings_.timeout;
     options.cancel = &stop_;
     Backoff backoff = settings_.backoff;
@@ -166,6 +167,9 @@ void VideoSource::decode_main() {
                 const std::lock_guard lock(mutex_);
                 ++run_;
                 ++stats_.connections;
+                const media::VideoStreamInfo& info = reader.value()->info();
+                stats_.decoder = info.decoder;
+                stats_.size = {static_cast<int>(info.width), static_cast<int>(info.height)};
                 stats_.error.clear();
             }
             const u64 before = stats().shown;

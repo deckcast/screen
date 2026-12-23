@@ -40,12 +40,13 @@ enum class VideoState : u8 {
 
 /// The settings of a video source.
 struct VideoSettings {
-    std::string url;      ///< A file name in UTF-8, or a URL such as "udp://239.1.1.1:5000".
-    bool live{false};     ///< A live stream: its end is a failure, and the source connects again.
-    bool loop{false};     ///< A file that starts again at its end.
-    f64 buffer{0.0};      ///< A live stream: the time that frames wait in the queue, so that the network can be late.
-    int threads{0};       ///< The decoder threads. 0 uses the number of the hardware.
-    f64 lost_after{2.0};  ///< The time that the last frame stays on the screen when no more frames come, in seconds.
+    std::string url;       ///< A file name in UTF-8, or a URL such as "udp://239.1.1.1:5000".
+    bool live{false};      ///< A live stream: its end is a failure, and the source connects again.
+    bool loop{false};      ///< A file that starts again at its end.
+    f64 buffer{0.0};       ///< A live stream: the time that frames wait in the queue, so that the network can be late.
+    int threads{0};        ///< The decoder threads. 0 uses the number of the hardware.
+    bool hardware{false};  ///< Decode with the video hardware of the board, if it has a decoder for the input.
+    f64 lost_after{2.0};   ///< The time that the last frame stays on the screen when no more frames come, in seconds.
     std::chrono::milliseconds timeout{3000};  ///< The longest wait for data before the input is lost.
     Backoff backoff{std::chrono::milliseconds{250}, std::chrono::milliseconds{8000}};  ///< The waits between the tries.
 
@@ -58,9 +59,11 @@ struct VideoSettings {
 struct VideoStats {
     VideoState state{VideoState::opening};  ///< What the decode thread does.
     u64 shown{0};                           ///< The frames that went to the screen.
-    u64 skipped{0};      ///< The frames that came too late, or did not have a screen frame of their own.
-    u64 connections{0};  ///< How many times the input opened.
-    std::string error;   ///< The last failure, or empty.
+    u64 skipped{0};       ///< The frames that came too late, or did not have a screen frame of their own.
+    u64 connections{0};   ///< How many times the input opened.
+    std::string decoder;  ///< The decoder of the last input, for example "h264_v4l2m2m".
+    PixelSize size;       ///< The size of the video of the last input.
+    std::string error;    ///< The last failure, or empty.
 };
 
 /// The base of the video sources. Derived classes tell which time of the video is due.
@@ -77,6 +80,8 @@ public:
     [[nodiscard]] f64 shape() const final { return current_.display_aspect(); }
     /// Scales the current frame to the target.
     void draw(const PixelView& target) final;
+    /// Gives the pixels of the current frame.
+    [[nodiscard]] std::optional<media::VideoPlanes> planes() const final { return current_.planes(); }
 
     /// Gives the numbers of the source.
     [[nodiscard]] VideoStats stats() const;

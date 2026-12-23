@@ -20,6 +20,9 @@ deckcast-screen --video clip.mp4 --lyrics song.lrc --song song.flac
 | `--window-width PERCENT` | The width of the small window: 25 to 50 percent of the screen. The default is 35. |
 | `--size WxH` | The size of the window. The default is `1280x720`. |
 | `--screenshot FILE` | Write one picture to a PNG file and stop |
+| `--display` | Show on the full screen of a TV, with no desktop. Only on Linux, and only when no desktop uses the display |
+| `--hardware-decode` | Decode with the video hardware of the board. Without it, the processor decodes. Only on Linux |
+| `--status-file FILE` | Write the state to a file one time in a second: one `name=value` on each line |
 | `--stats` | Write the frame counts and the state of the video to the log, one time in 5 seconds |
 | `--version`, `--help` | Write the version and the licences, or the list of options |
 
@@ -42,7 +45,7 @@ ffmpeg -re -stream_loop -1 -i clip.mp4 -c copy -f mpegts "udp://239.1.1.1:5000?p
 deckcast-screen --video udp://239.1.1.1:5000 --backup backup.mp4 --stats
 ```
 
-When no frames come for 2 seconds, the backup starts. Without a backup, a message shows. Screen connects again on its own. The first wait between two tries is 0.25 seconds, and the longest wait is 8 seconds.
+When no frames come for 2 seconds, the backup starts. Without a backup, a message shows. If the lyrics are in a window at that time, they fill the screen in place of the message. Screen connects again on its own. The first wait between two tries is 0.25 seconds, and the longest wait is 8 seconds.
 
 ## Limits of this version
 

@@ -1,0 +1,6 @@
+#!/bin/sh
+# The last program before the power goes off or the system starts again.
+sync
+umount /data 2>/dev/null
+umount /boot 2>/dev/null
+exit 0

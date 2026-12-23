@@ -1,0 +1,156 @@
+#!/bin/bash
+# The command of the technician: it shows and changes this screen.
+source /usr/lib/screen/common.sh
+
+usage() {
+    cat <<'EOT'
+screenctl shows and changes this screen.
+
+  screenctl status          What the screen does now
+  screenctl stats           Temperature, load and frames, new each 2 seconds
+  screenctl history         The same values of the last 24 hours, as CSV
+  screenctl log [-f]        The log. -f shows new lines as they come
+  screenctl crash           The kernel log of the last crash
+  screenctl edit            Change the settings in nano, and use them
+  screenctl restart         Start the player again
+  screenctl reboot          Start the system again
+  screenctl version         The version of the system
+  screenctl get [NAME]      One value for a script or for SNMP. Without a name: the list of the names
+EOT
+}
+
+# The values of "get", and the command that reads each one.
+declare -A VALUES=(
+    [temperature]='temperature'
+    [throttled]='throttled'
+    [memory-free]='memory_free'
+    [video]='player_value video'
+    [backup]='player_value backup'
+    [lyrics]='player_value lyrics'
+    [decoder]='player_value decoder'
+    [frames-per-second]='player_value frames_per_second'
+    [frames-shown]='player_value frames_shown'
+    [frames-skipped]='player_value frames_skipped'
+    [draw-time]='player_value draw_ms'
+    [tv]='player_value tv'
+    [display]='player_value display'
+    [player-restarts]='player_restarts'
+    [version]='version'
+)
+
+player_restarts() { cat $RUN/restarts 2>/dev/null || echo 0; }
+version() { cat /etc/screen-version; }
+
+# Gives one value, or the names of all the values.
+get() {
+    if [[ -z $1 ]]; then
+        printf '%s\n' "${!VALUES[@]}" | sort
+    elif [[ -v VALUES[$1] ]]; then
+        ${VALUES[$1]}
+    else
+        echo "There is no value with the name $1" >&2
+        return 1
+    fi
+}
+
+# Tells what the warning bits mean.
+power_state() {
+    local bits=$((16#$(throttled)))
+    local text=good
+    ((bits & 0xF0000)) && text='good now, but there was a problem since the start'
+    ((bits & 0x8)) && text='the chip is too hot'
+    ((bits & 0x6)) && text='slow, because of heat or low voltage'
+    ((bits & 0x1)) && text='the voltage is too low: use a better power supply'
+    echo "$text"
+}
+
+status() {
+    local error degrees
+    degrees=$(temperature)
+    load_settings
+    printf '%-14s %s\n' Name "${SETTINGS[NAME]}" \
+        Version "$(version)" \
+        Address "$(ip -4 -o address show scope global | awk '{ print $4 }' | tr '\n' ' ')" \
+        TV "$(player_value tv), $(player_value display)" \
+        Video "$(player_value video), $(player_value video_size), decoder $(player_value decoder)" \
+        Backup "$(player_value backup)" \
+        Lyrics "$(player_value lyrics)" \
+        Frames "$(player_value frames_shown) shown, $(player_value frames_skipped) skipped" \
+        Temperature "${degrees:-unknown}${degrees:+ C}" \
+        Power "$(power_state)" \
+        Restarts "$(player_restarts)"
+    error=$(player_value error)
+    [[ -n $error ]] && printf '%-14s %s\n' 'Last error' "$error"
+    return 0
+}
+
+# Shows a new line each 2 seconds until Ctrl+C.
+stats() {
+    local row=0 format='%-6s %-6s %-16s %-9s %-6s %-8s %-8s %s\n' clock
+    while :; do
+        # shellcheck disable=SC2059
+        ((row++ % 20)) || printf "$format" TEMP MHZ LOAD 'MEM FREE' FPS 'DRAW MS' SKIPPED POWER
+        clock=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo 0)
+        # shellcheck disable=SC2059
+        printf "$format" "$(temperature)" $((clock / 1000)) "$(load)" "$(memory_free)" \
+            "$(player_value frames_per_second)" "$(player_value draw_ms)" "$(player_value frames_skipped)" "$(power_state)"
+        sleep 2
+    done
+}
+
+# Stops the parts that use the settings. init starts them again with the new settings.
+apply() {
+    rm -f $RUN/failures
+    pkill -f '/usr/lib/screen/run (player|wifi|time|name|snmp)'
+    pkill -x 'sleep|wpa_supplicant|ntpd|mdnsd|snmpd'
+}
+
+# Edits a copy, checks it, and only then replaces the file. A power cut leaves the old file or the new file.
+edit() {
+    local copy=$RUN/screen.conf answer result
+    tr -d '\r' <"$SETTINGS_FILE" >$copy
+    while :; do
+        "${EDITOR:-nano}" $copy
+        cmp -s $copy <(tr -d '\r' <"$SETTINGS_FILE") && { echo 'No change.'; return; }
+        (load_settings $copy) && break
+        read -r -p 'Edit again? [Y/n] ' answer
+        [[ $answer == [nN]* ]] && { echo 'The old settings stay.'; return 1; }
+    done
+    mount -o remount,rw /boot && sed 's/$/\r/' $copy >/boot/screen.new && sync &&
+        mv /boot/screen.new "$SETTINGS_FILE" && sync
+    result=$?
+    mount -o remount,ro /boot
+    ((result == 0)) || { echo 'Cannot write the settings.' >&2; return 1; }
+    apply
+    echo 'The screen uses the new settings.'
+}
+
+# Shows the newest crash.
+crash() {
+    local last
+    last=$(find /data/crash -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)
+    [[ -n $last ]] || { echo 'There was no crash.'; return; }
+    date -d "@${last##*/}"
+    cat "$last"/*
+}
+
+case $1 in
+    status | stats | edit | crash | version) "$1" ;;
+    get) get "$2" ;;
+    history)
+        echo 'time,temperature,load,memory_free,frames_per_second,frames_skipped,throttled'
+        # The old file is there only after 12 hours.
+        cat $RUN/history.old $RUN/history.new 2>/dev/null || true
+        ;;
+    log) if [[ $2 == -f ]]; then exec logread -f; else logread; fi ;;
+    restart)
+        rm -f $RUN/failures
+        pkill -f '/usr/lib/screen/run player'
+        ;;
+    reboot) exec reboot ;;
+    '' | help | --help) usage ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac

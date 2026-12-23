@@ -4,7 +4,7 @@
 
 /// @file
 /// The outputs: where the player sends the layers. A window and a picture file mix the layers in memory. The output of
-/// the finished device gives each layer to a plane of the display hardware.
+/// the device (display_output.hpp) gives each layer to a plane of the display hardware.
 
 #include <deckcast/base/result.hpp>
 #include <deckcast/base/types.hpp>
@@ -45,6 +45,10 @@ protected:
     /// Makes the output.
     ScreenOutput() = default;
 };
+
+/// Draws the layers into a block of pixels from the bottom to the top. The parts with no layer are black. The function
+/// only writes to the target, because the memory of display hardware is slow to read.
+void mix_layers(std::span<const Layer> layers, const PixelView& target);
 
 /// The base of the outputs that mix the layers in memory.
 class MixedOutput : public ScreenOutput {

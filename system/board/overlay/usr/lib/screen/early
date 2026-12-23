@@ -1,0 +1,20 @@
+#!/bin/sh
+# The first program after the kernel. It does only what the player needs. BusyBox sh starts faster than bash.
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp
+mkdir -p /dev/pts /dev/shm /run/screen /run/lock
+ln -s /proc/self/fd /dev/fd
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /dev/shm
+
+# The settings are on the first partition of the card that has the system. The system is partition 2.
+card=$(sed -n 's/.*root=\([^ ]*\)2 .*/\1/p' /proc/cmdline)
+echo "$card" >/run/screen/card
+mount -t vfat -o ro,utf8,noatime "${card}1" /boot
+cat /proc/uptime >/run/screen/started
+
+# A large receive buffer for the video streams.
+sysctl -q -w net.core.rmem_max=4194304
+exit 0

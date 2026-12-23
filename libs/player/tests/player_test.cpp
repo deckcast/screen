@@ -128,6 +128,20 @@ TEST_F(PlayerTest, WaitsBeforeTheMessage) {
     EXPECT_NE(at(5, 5), kBlack) << "the background of the message";
 }
 
+/// The lyrics window covers a part of the message, so the lyrics fill the screen when there is no video.
+TEST_F(PlayerTest, GivesTheScreenToTheLyricsWithNoVideo) {
+    lyrics_->shown = true;
+    EXPECT_TRUE(tick(0.0));
+    EXPECT_EQ(at(20, 20), kRed);
+    main_->shown = false;
+    EXPECT_TRUE(tick(1.0));
+    EXPECT_TRUE(player_.main_lost());
+    EXPECT_EQ(at(160, 90), kGreen);
+    main_->shown = true;
+    EXPECT_TRUE(tick(2.0));
+    EXPECT_EQ(at(20, 20), kRed);
+}
+
 /// A player with no video shows the message at once.
 TEST(PlayerMessage, ShowsWithNoVideo) {
     Player player;

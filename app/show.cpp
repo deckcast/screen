@@ -34,6 +34,17 @@ Result<std::unique_ptr<LayerSource>> open_lyrics(const std::filesystem::path& fi
     return std::unique_ptr<LayerSource>(std::make_unique<SongVideoSource>(std::move(settings), clock));
 }
 
+namespace {
+
+/// Gives the settings of a video input, with the decoder that the options ask for.
+VideoSettings settings_for(const std::string& input, const Options& options) {
+    VideoSettings settings = VideoSettings::from_input(input);
+    settings.hardware = options.hardware;
+    return settings;
+}
+
+}  // namespace
+
 /// Makes each part that the options name.
 Result<std::unique_ptr<Show>> Show::open(const Options& options) {
     std::unique_ptr<Show> show(new Show(options));
@@ -50,12 +61,12 @@ Result<std::unique_ptr<Show>> Show::open(const Options& options) {
         show->player_.set_lyrics(std::move(lyrics).value());
     }
     if (!options.video.empty()) {
-        auto video = std::make_unique<PlayingVideoSource>(VideoSettings::from_input(options.video));
+        auto video = std::make_unique<PlayingVideoSource>(settings_for(options.video, options));
         show->main_ = video.get();
         show->player_.set_main(std::move(video));
     }
     if (!options.backup.empty()) {
-        show->player_.set_backup([settings = VideoSettings::from_input(options.backup)] {
+        show->player_.set_backup([settings = settings_for(options.backup, options)] {
             return std::make_unique<PlayingVideoSource>(settings);
         });
     }
@@ -70,6 +81,19 @@ Result<bool> Show::tick(f64 now, ScreenOutput& output) {
         ++frames_;
     }
     return shown;
+}
+
+/// Collects the numbers of the player and the main video.
+ShowStatus Show::status() const {
+    ShowStatus s;
+    s.frames = frames_;
+    s.lyrics_open = player_.lyrics_open();
+    s.main_lost = player_.main_lost();
+    s.has_video = main_ != nullptr;
+    if (main_ != nullptr) {
+        s.video = main_->stats();
+    }
+    return s;
 }
 
 /// Writes the counts of the main video.
