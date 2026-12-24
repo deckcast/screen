@@ -26,6 +26,15 @@ namespace dc::screen::app {
 [[nodiscard]] Result<std::unique_ptr<LayerSource>> open_lyrics(const std::filesystem::path& file,
                                                                const SongClock& clock);
 
+/// The state of a show, for the statistics.
+struct ShowStatus {
+    u64 frames{0};            ///< The frames that went to the output.
+    bool lyrics_open{false};  ///< The lyrics are on the screen.
+    bool backup_open{false};  ///< The backup replaces the main video.
+    bool has_video{false};    ///< The options name a main video.
+    VideoStats video;         ///< The numbers of the main video.
+};
+
 /// Runs one screen with the sources of the options.
 class Show {
 public:
@@ -41,6 +50,9 @@ public:
 
     /// Tells if the main video has its first frame, or if there is no main video.
     [[nodiscard]] bool ready() const { return main_ == nullptr || main_->visible(); }
+
+    /// Gives the state.
+    [[nodiscard]] ShowStatus status() const;
 
     /// Gives one line with the state and the frame counts of the main video.
     [[nodiscard]] std::string stats_line() const;

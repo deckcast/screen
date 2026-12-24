@@ -1,0 +1,16 @@
+config BR2_PACKAGE_DECKCAST_SCREEN
+	bool "deckcast-screen"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_FFMPEG
+	select BR2_PACKAGE_FFMPEG_SWSCALE
+	select BR2_PACKAGE_FREETYPE
+	select BR2_PACKAGE_HARFBUZZ
+	select BR2_PACKAGE_LIBCURL
+	select BR2_PACKAGE_LIBDRM
+	select BR2_PACKAGE_OPENSSL
+	select BR2_PACKAGE_XXHASH
+	select BR2_PACKAGE_JSON_FOR_MODERN_CPP
+	help
+	  The video and karaoke player for the screens of a venue.
+
+	  https://github.com/deckcast/screen

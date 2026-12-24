@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds the card image for the boards, starts it in an emulator and keeps it as an artifact.
+# It runs only when the files of the image change. On main it also runs when the player changes.
+name: System image
+
+on:
+  push:
+    branches: [main]
+    paths: ["system/**", "libs/**", "app/**", "external/core", "CMakeLists.txt", "cmake/**", ".github/workflows/system.yml"]
+  pull_request:
+    paths: ["system/**", ".github/workflows/system.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: system-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scripts:
+    name: Check the scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: ShellCheck
+        run: |
+          cd system
+          shellcheck -x -e SC1091,SC2086 build.sh board/post-build.sh board/pi/*.sh board/overlay/usr/bin/screenctl \
+            board/overlay/usr/lib/screen/{common.sh,data,early,run,stop}
+      - name: Test the settings
+        run: bash system/test/settings_test.sh
+
+  image:
+    name: Image for ${{ matrix.board }}
+    needs: scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [pi3]
+    env:
+      BR2_DL_DIR: ${{ github.workspace }}/cache/dl
+      BR2_CCACHE_DIR: ${{ github.workspace }}/cache/ccache
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cpio rsync bc file unzip libelf-dev mtools qemu-system-arm snmp shellcheck
+      # Two caches: the downloads change only with the versions, and the object files change with each build.
+      - name: Restore the downloads
+        id: downloads
+        uses: actions/cache/restore@v6
+        with:
+          path: cache/dl
+          key: system-dl-${{ matrix.board }}-${{ hashFiles('system/build.sh', 'system/configs/**', 'system/package/**') }}
+          restore-keys: system-dl-${{ matrix.board }}-
+      - name: Restore the object files
+        uses: actions/cache/restore@v6
+        with:
+          path: cache/ccache
+          key: system-ccache-${{ matrix.board }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: system-ccache-${{ matrix.board }}-
+      - name: Build the image
+        run: system/build.sh "${{ matrix.board }}" build/system 2>&1 | tee build.log | grep --line-buffered -E '^>>>|rror'
+        shell: bash
+      - name: Show the end of the log
+        if: failure()
+        run: tail -n 100 build.log
+      - name: Start the image in the emulator
+        run: python3 system/test/boot_test.py build/system/images --keep boot-test
+      - name: Compress the image
+        run: xz -T0 -6 build/system/images/deckcast-screen-${{ matrix.board }}.img
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deckcast-screen-${{ matrix.board }}
+          path: build/system/images/deckcast-screen-${{ matrix.board }}.img.xz
+          compression-level: 0
+      - name: Keep the pictures and the logs of the emulator
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: boot-test-${{ matrix.board }}
+          path: |
+            boot-test/*.ppm
+            boot-test/*.log
+          if-no-files-found: ignore
+      # The caches are saved also when a step failed or the run was cancelled, so that the next run is shorter.
+      - name: Save the downloads
+        if: always() && steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: cache/dl
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+      - name: Save the object files
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: cache/ccache
+          key: system-ccache-${{ matrix.board }}-${{ github.run_id }}-${{ github.run_attempt }}

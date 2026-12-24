@@ -1,0 +1,7 @@
+# nano for the technician: the colors of all file types, and simple editing.
+include "/usr/share/nano/*.nanorc"
+set autoindent
+set linenumbers
+set softwrap
+set tabsize 4
+set tabstospaces

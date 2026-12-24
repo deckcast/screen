@@ -1,0 +1,8 @@
+# The colors of screen.conf: known names, other names, and notes.
+syntax "screen" "screen\.conf$"
+comment "#"
+color brightred "^[[:space:]]*[^#=[:space:]][^=]*"
+color brightcyan "^[[:space:]]*(NAME|VIDEO|BACKUP|LYRICS|LAYOUT|CORNER|WINDOW_WIDTH|WIFI_NAME|WIFI_PASSWORD|WIFI_COUNTRY|SNMP_USER|SNMP_PASSWORD|SNMP_COMMUNITY|TIME_SERVER)[[:space:]]*="
+color brightgreen "=.*"
+color yellow "="
+color blue "^[[:space:]]*#.*"

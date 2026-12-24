@@ -24,7 +24,7 @@ namespace dc::screen {
 ///
 /// - The main video fills the screen.
 /// - When the main video is lost, the backup starts. When there is no backup, a message shows. The main video comes
-///   back on its own.
+///   back on its own. The lyrics take the place of the message when they are in a window.
 /// - A new main video has start_grace seconds to start. The screen is black during that time.
 /// - The lyrics open while they are visible, that is, while somebody sings. Then the layout of the settings applies.
 class Player {
@@ -33,7 +33,7 @@ public:
     using SourceMaker = std::function<std::unique_ptr<LayerSource>()>;
 
     /// The time that a new main video has to show its first frame, in seconds.
-    static constexpr f64 start_grace = 2.0;
+    static constexpr f64 start_grace = 5.0;
 
     /// Makes a player with no pictures. It shows the message.
     explicit Player(LayoutSettings settings = {});

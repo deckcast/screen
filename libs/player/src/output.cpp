@@ -8,20 +8,26 @@
 namespace dc::screen {
 
 /// Makes the uncovered parts black, then lets each source draw.
+void mix_layers(std::span<const Layer> layers, const PixelView& target) {
+    const bool covered = !layers.empty() && layers.front().area == PixelRect{0, 0, target.width, target.height};
+    if (!covered) {
+        for (int y = 0; y < target.height; ++y) {
+            std::fill_n(target.row(y), target.width, ui::Color{0, 0, 0, 255});
+        }
+    }
+    for (const Layer& layer : layers) {
+        layer.source->draw(target.part(layer.area));
+    }
+}
+
+/// Mixes into an image that nobody uses.
 Result<void> MixedOutput::present(std::span<const Layer> layers) {
     const PixelSize screen = size();
     if (screen.width <= 0 || screen.height <= 0) {
         return fail(ErrorCode::invalid_argument, "The screen has no size");
     }
     const auto image = next_image(screen);
-    const bool covered = !layers.empty() && layers.front().area == PixelRect{0, 0, screen.width, screen.height};
-    if (!covered) {
-        std::fill(image->pixels.begin(), image->pixels.end(), ui::Color{0, 0, 0, 255});
-    }
-    const PixelView target{image->pixels.data(), screen.width, screen.height, screen.width};
-    for (const Layer& layer : layers) {
-        layer.source->draw(target.part(layer.area));
-    }
+    mix_layers(layers, {image->pixels.data(), screen.width, screen.height, screen.width});
     return show(image);
 }
 

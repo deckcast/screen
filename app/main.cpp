@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 The DeckCast authors
 
-// deckcast-screen: shows a video and karaoke lyrics on one screen. This program shows the screen in a window on a PC.
+// deckcast-screen: shows a video and karaoke lyrics on one screen: in a window on a PC, or on the TV of the device.
 // docs/window.md has the options.
 
 #include <deckcast/base/about.hpp>
@@ -11,6 +11,7 @@
 #include <deckcast/ui/window.hpp>
 
 #include "about_info.hpp"
+#include "display.hpp"
 #include "options.hpp"
 #include "show.hpp"
 #include "window_output.hpp"
@@ -121,5 +122,8 @@ int main(int argc, char** argv) {
     if (!show.ok()) {
         return failed(show.error());
     }
-    return options.screenshot.empty() ? run_window(*show.value(), options) : write_screenshot(*show.value(), options);
+    if (!options.screenshot.empty()) {
+        return write_screenshot(*show.value(), options);
+    }
+    return options.display ? app::run_display(*show.value(), options) : run_window(*show.value(), options);
 }

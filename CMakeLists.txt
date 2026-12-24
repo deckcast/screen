@@ -16,7 +16,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(external/core/cmake/AppOptions.cmake)
 dc_app_option(SCREEN_BUILD_TESTS TESTS "Build the GoogleTest executables of Screen" ON)
 dc_app_option(SCREEN_BUILD_BENCHMARKS BENCHMARKS "Build the Google Benchmark executables of Screen" OFF)
-dc_app_option(SCREEN_BUILD_APP APP "Build the Screen window program" ON)
+dc_app_option(SCREEN_BUILD_APP APP "Build the Screen program" ON)
+# The full-screen output of the device. It needs libdrm, so it is on only where libdrm is.
+set(SCREEN_WITH_DISPLAY "auto" CACHE STRING "Build the output for display hardware (Linux DRM/KMS): auto, ON or OFF")
 
 # Core is a git submodule. Its own tests, benchmarks and examples are not built here: core's CI
 # runs them. Its options are set as normal variables, which its option() calls keep (CMP0077).
@@ -46,6 +48,7 @@ if(SCREEN_BUILD_TESTS)
 endif()
 
 add_subdirectory(libs/player)
+add_subdirectory(libs/display)
 if(SCREEN_BUILD_APP)
   add_subdirectory(app)
 endif()

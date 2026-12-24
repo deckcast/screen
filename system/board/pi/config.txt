@@ -1,0 +1,30 @@
+# The start settings of the Raspberry Pi firmware for DeckCast Screen.
+# https://www.raspberrypi.com/documentation/computers/config_txt.html
+
+arm_64bit=1
+kernel=Image.gz
+
+# Nothing on the screen before the first video picture.
+disable_splash=1
+disable_overscan=1
+
+# A fast start: no wait, no search for cameras and small displays, no serial output.
+boot_delay=0
+camera_auto_detect=0
+display_auto_detect=0
+enable_uart=0
+start_file=start.elf
+fixup_file=fixup.dat
+
+# The Linux driver sets the HDMI output, and the firmware keeps out of it.
+dtoverlay=vc4-kms-v3d
+disable_fw_kms_setup=1
+
+# Memory for the H.264 decoder of the board.
+gpu_mem=128
+
+# The kernel log stays in memory after a crash, and the next start saves it.
+dtoverlay=ramoops
+
+# The player has no sound.
+dtparam=audio=off

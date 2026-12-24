@@ -4,6 +4,21 @@
 # With vcpkg they come from vcpkg.json. With DC_FETCH_DEPS=ON, FetchContent downloads them.
 include(FetchContent)
 
+# libdrm (MIT): the display hardware of Linux. It sets SCREEN_HAS_DISPLAY.
+set(SCREEN_HAS_DISPLAY OFF)
+if(SCREEN_WITH_DISPLAY AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(SCREEN_LIBDRM QUIET IMPORTED_TARGET libdrm)
+  endif()
+  if(SCREEN_LIBDRM_FOUND)
+    set(SCREEN_HAS_DISPLAY ON)
+  elseif(NOT SCREEN_WITH_DISPLAY STREQUAL "auto")
+    message(FATAL_ERROR "SCREEN_WITH_DISPLAY: libdrm not found. Install libdrm-dev, or set SCREEN_WITH_DISPLAY=OFF.")
+  endif()
+endif()
+message(STATUS "Output for display hardware: ${SCREEN_HAS_DISPLAY}")
+
 if(SCREEN_BUILD_TESTS AND NOT TARGET GTest::gtest_main)
   find_package(GTest 1.14 CONFIG QUIET)
   if(NOT GTest_FOUND)

@@ -6,9 +6,12 @@
 /// The interface of all pictures that a screen can show: videos, lyrics, CD+G graphics and messages.
 
 #include <deckcast/base/types.hpp>
+#include <deckcast/media/video_reader.hpp>
 #include <deckcast/ui/color.hpp>
 
 #include <deckcast/screen/layout.hpp>
+
+#include <optional>
 
 namespace dc::screen {
 
@@ -47,6 +50,10 @@ public:
 
     /// Draws the picture on all pixels of the target, scaled to its size. It is called only while visible() is true.
     virtual void draw(const PixelView& target) = 0;
+
+    /// Gives the picture as YUV planes, when the source has it in that form. Display hardware can scale and convert
+    /// them, and then the processor does not have to call draw(). The planes are valid until the next update().
+    [[nodiscard]] virtual std::optional<media::VideoPlanes> planes() const { return std::nullopt; }
 
 protected:
     /// Makes the source.
