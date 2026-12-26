@@ -56,6 +56,11 @@ private:
     FakeProgram& program_;
 };
 
+/// Gives a folder for the test that runs now. The tests can run at the same time, so each one needs its own.
+fs::path own_folder() {
+    return test::temp_file(std::string("cache_") + ::testing::UnitTest::GetInstance()->current_test_info()->name());
+}
+
 /// A cache in a new folder.
 class FileCacheTest : public ::testing::Test {
 protected:
@@ -77,9 +82,7 @@ protected:
         program_.files["https://vox:1/api/v1/screens/files/" + id] = std::string(size, 'x');
     }
 
-    /// The tests can run at the same time, so each one has a folder of its own.
-    fs::path folder_{
-        test::temp_file(std::string("cache_") + ::testing::UnitTest::GetInstance()->current_test_info()->name())};
+    fs::path folder_{own_folder()};
     FakeProgram program_;
 };
 
