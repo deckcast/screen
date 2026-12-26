@@ -7,45 +7,31 @@
 
 namespace dc::screen {
 
-/// Prepares the message.
-Player::Player(LayoutSettings settings)
-    : settings_(settings), message_("No video", "The picture continues when the video returns.") {}
-
-/// Replaces the source and shows the next frame in all cases.
-void Player::set_main(std::unique_ptr<LayerSource> source) {
-    shown_.clear();
-    main_ = std::move(source);
-    main_started_ = false;
-    main_deadline_.reset();
+/// Keeps the zones and draws all of them.
+void Player::set_zones(std::vector<Zone> zones) {
+    zones_ = std::move(zones);
+    new_sources_ = true;
 }
 
-/// Keeps the maker, and removes a backup from the old maker.
-void Player::set_backup(SourceMaker maker) {
-    shown_.clear();
-    backup_.reset();
-    make_backup_ = std::move(maker);
+/// Adds it at the end.
+void Player::add_zone(Zone zone) {
+    zones_.push_back(std::move(zone));
+    new_sources_ = true;
 }
 
-/// Replaces the source and shows the next frame in all cases.
-void Player::set_lyrics(std::unique_ptr<LayerSource> source) {
-    shown_.clear();
-    lyrics_ = std::move(source);
+/// Keeps the message.
+void Player::set_message(std::shared_ptr<LayerSource> message) {
+    message_ = std::move(message);
+    new_sources_ = true;
 }
 
-/// The next frame uses the new places.
-void Player::set_layout(const LayoutSettings& settings) {
-    settings_ = settings;
-}
-
-/// Updates the sources, places them, and compares the frame with the last frame.
+/// Compares the frame with the last frame.
 Result<bool> Player::tick(f64 now, ScreenOutput& output) {
-    const bool lyrics_changed = lyrics_ && lyrics_->update(now);
-    lyrics_open_ = lyrics_ && lyrics_->visible();
     const PixelSize size = output.size();
-    const std::vector<Layer> layers = place(background(now), lyrics_changed, size);
+    const std::vector<Layer> layers = place(now, size);
 
     std::vector<Placed> placed;
-    bool changed = size != shown_size_;
+    bool changed = new_sources_ || size != shown_size_;
     for (const Layer& layer : layers) {
         placed.push_back({layer.source, layer.area});
         changed = changed || layer.changed;
@@ -58,59 +44,36 @@ Result<bool> Player::tick(f64 now, ScreenOutput& output) {
     }
     shown_ = std::move(placed);
     shown_size_ = size;
+    new_sources_ = false;
     return true;
 }
 
-/// Starts the backup when the main video goes, and removes it when the main video returns.
-Layer Player::background(f64 now) {
-    if (main_) {
-        const bool changed = main_->update(now);
-        if (main_->visible()) {
-            main_lost_ = false;
-            main_started_ = true;
-            backup_.reset();
-            return {main_.get(), {}, changed};
-        }
-        if (!main_deadline_) {
-            main_deadline_ = now + start_grace;
-        }
-        if (!main_started_ && now < *main_deadline_) {
-            return {};
-        }
-    }
-    main_lost_ = true;
-    if (!backup_ && make_backup_) {
-        backup_ = make_backup_();
-    }
-    if (backup_) {
-        const bool changed = backup_->update(now);
-        if (backup_->visible()) {
-            return {backup_.get(), {}, changed};
+/// Updates all sources first, because the place of one zone depends on the other ones.
+std::vector<Layer> Player::place(f64 now, PixelSize screen) {
+    std::vector<Layer> layers;
+    std::vector<const client::ZonePlace*> places;
+    bool starting = false;
+    int growing = 0;
+    for (const Zone& zone : zones_) {
+        const bool changed = zone.source->update(now);
+        const bool visible = zone.source->visible();
+        const bool starts = !visible && zone.source->starting();
+        starting = starting || starts;
+        growing += (visible || starts) && zone.place.grow ? 1 : 0;
+        if (visible) {
+            layers.push_back({zone.source.get(), {}, changed || new_sources_});
+            places.push_back(&zone.place);
         }
     }
-    return {&message_, {}, false};
-}
-
-/// Fits each picture in its box of the layout, and leaves out the layers with no source.
-std::vector<Layer> Player::place(Layer video, bool lyrics_changed, PixelSize screen) const {
-    const f64 video_shape = video.source != nullptr ? video.source->shape() : 0.0;
-    const f64 lyrics_shape = lyrics_open_ ? lyrics_->shape() : 0.0;
-    ScreenLayout layout{{0, 0, screen.width, screen.height}, {}, true};
-    if (lyrics_open_) {
-        layout = make_layout(settings_, screen, {video_shape, lyrics_shape});
-        // A window would cover a part of the message. The guests need the lyrics more, so the lyrics get the screen.
-        if (video.source == &message_ && layout.lyrics_on_top) {
-            layout.lyrics = {0, 0, screen.width, screen.height};
-            video.source = nullptr;
-        }
+    for (usize i = 0; i < layers.size(); ++i) {
+        const bool full = places[i]->grow && growing == 1;
+        layers[i].area = place_in_zone(full ? client::ZonePlace{} : *places[i], screen, layers[i].source->shape());
     }
-    video.area = fit_inside(layout.video, video_shape);
-    const Layer lyrics{lyrics_open_ ? lyrics_.get() : nullptr, fit_inside(layout.lyrics, lyrics_shape), lyrics_changed};
-    std::vector<Layer> layers{video, lyrics};
-    if (!layout.lyrics_on_top) {
-        std::swap(layers[0], layers[1]);
+    message_open_ = layers.empty() && !starting && message_ != nullptr;
+    if (message_open_) {
+        const bool changed = message_->update(now);
+        layers.push_back({message_.get(), {0, 0, screen.width, screen.height}, changed || new_sources_});
     }
-    std::erase_if(layers, [](const Layer& layer) { return layer.source == nullptr; });
     return layers;
 }
 

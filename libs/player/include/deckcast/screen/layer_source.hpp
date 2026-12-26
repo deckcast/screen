@@ -45,6 +45,10 @@ public:
     /// Tells if the source has a picture to show now.
     [[nodiscard]] virtual bool visible() const = 0;
 
+    /// Tells if the source has no picture yet, but probably gets one soon. Its zone stays black during that time, so
+    /// that the other pictures do not move two times.
+    [[nodiscard]] virtual bool starting() const { return false; }
+
     /// Gives the shape of the picture (width / height), or 0 when it can have any shape.
     [[nodiscard]] virtual f64 shape() const { return 0.0; }
 

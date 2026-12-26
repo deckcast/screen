@@ -7,6 +7,7 @@
 
 #include <deckcast/base/result.hpp>
 #include <deckcast/base/types.hpp>
+#include <deckcast/client/screen_message.hpp>
 #include <deckcast/ui/lyrics.hpp>
 #include <deckcast/ui/root.hpp>
 #include <deckcast/ui/surface.hpp>
@@ -17,7 +18,6 @@
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace dc::screen {
@@ -51,7 +51,7 @@ private:
 class LyricsSource final : public DrawnSource, public ClockFollower {
 public:
     /// Makes the source with lines in time order. The clock must live longer than the source.
-    LyricsSource(std::vector<ui::LyricLine> lines, const SongClock& clock);
+    LyricsSource(const client::LyricsContent& lyrics, const SongClock& clock);
 
     /// Lights the words that are sung.
     bool update(f64 now) override;
@@ -81,11 +81,23 @@ public:
     [[nodiscard]] bool visible() const override { return true; }
 };
 
-/// Reads lyrics in LRC format. Lines with word times light each word at its time. In other lines the words get equal
-/// times. A line with no text ends the line before it.
-[[nodiscard]] std::vector<ui::LyricLine> lyrics_from_lrc(std::string_view lrc);
+/// Shows a pairing code in large letters, and what to do with it. It is also easy to read in a small window.
+class CodeSource final : public DrawnSource {
+public:
+    /// The shape (width / height) that fits the code best.
+    static constexpr f64 window_shape = 2.4;
+
+    /// Makes the source with a code, for example "K7QM-3XPD".
+    explicit CodeSource(const std::string& code);
+
+    /// A new code needs a new source.
+    bool update(f64 /*now*/) override { return false; }
+
+    /// A code always has a picture.
+    [[nodiscard]] bool visible() const override { return true; }
+};
 
 /// Reads an LRC file. It gives an error when the file has no timed lines.
-[[nodiscard]] Result<std::vector<ui::LyricLine>> load_lyrics(const std::filesystem::path& file);
+[[nodiscard]] Result<client::LyricsContent> load_lyrics(const std::filesystem::path& file);
 
 }  // namespace dc::screen

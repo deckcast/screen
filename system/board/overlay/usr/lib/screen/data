@@ -31,6 +31,8 @@ else
     mount -t tmpfs tmpfs /data
 fi
 mkdir -p /data/videos
+# The player waits for this folder, and then looks for its program.
+mkdir -p -m 700 /data/control
 
 # The kernel log of a crash.
 mount -t pstore pstore /sys/fs/pstore 2>/dev/null

@@ -2,8 +2,11 @@
 // Copyright (C) 2026 The DeckCast authors
 #include <deckcast/screen/drawn_source.hpp>
 
+#include <deckcast/client/screen_lyrics.hpp>
+
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <fstream>
 #include <vector>
 
@@ -27,18 +30,6 @@ int pink_pixels(LayerSource& source, int width, int height) {
     return count;
 }
 
-/// Word times, equal times and pauses go to the lines of the display.
-TEST(Lyrics, ReadsLrcLines) {
-    const auto lines = lyrics_from_lrc(kLrc);
-    ASSERT_EQ(lines.size(), 3U);
-    EXPECT_EQ(lines[0].text(), "Sing along");
-    EXPECT_DOUBLE_EQ(lines[0].words[1].start, 2.0);
-    EXPECT_DOUBLE_EQ(lines[0].end, 3.0);
-    EXPECT_DOUBLE_EQ(lines[1].words[1].start, 4.5);
-    EXPECT_DOUBLE_EQ(lines[1].end, 5.0) << "the empty line is a pause";
-    EXPECT_DOUBLE_EQ(lines[2].end, 28.0);
-}
-
 /// Files with no lyrics and files that are not there give errors.
 TEST(Lyrics, RefusesBadFiles) {
     const test::TempFile file("empty.lrc");
@@ -53,7 +44,7 @@ TEST(Lyrics, RefusesBadFiles) {
 TEST(LyricsSource, LightsTheWordsInTime) {
     SongClock clock;
     clock.start(0.0, 0.0);
-    LyricsSource source(lyrics_from_lrc(kLrc), clock);
+    LyricsSource source(client::lyrics_from_lrc(kLrc), clock);
     source.update(0.5);
     EXPECT_TRUE(source.visible());
     const int none = pink_pixels(source, 640, 240);
@@ -71,7 +62,7 @@ TEST(LyricsSource, LightsTheWordsInTime) {
 TEST(LyricsSource, ClosesAfterTheLastLine) {
     SongClock clock;
     clock.start(0.0, 0.0);
-    LyricsSource source(lyrics_from_lrc(kLrc), clock);
+    LyricsSource source(client::lyrics_from_lrc(kLrc), clock);
     source.update(31.0);
     EXPECT_TRUE(source.visible());
     source.update(32.5);
@@ -79,6 +70,17 @@ TEST(LyricsSource, ClosesAfterTheLastLine) {
     source.set_offset(-2.0);
     source.update(32.5);
     EXPECT_TRUE(source.visible());
+}
+
+/// The code fills the screen with letters that are easy to read, so its picture has many bright pixels.
+TEST(CodeSource, ShowsTheCode) {
+    CodeSource code("K7QM-3XPD");
+    EXPECT_FALSE(code.update(0.0));
+    EXPECT_TRUE(code.visible());
+    std::vector<ui::Color> pixels(480 * 200);
+    code.draw({pixels.data(), 480, 200, 480});
+    const auto bright = std::ranges::count_if(pixels, [](ui::Color c) { return c.g > 180; });
+    EXPECT_GT(bright, 1500);
 }
 
 /// The source fills targets of all sizes, and paints again only for a new size.

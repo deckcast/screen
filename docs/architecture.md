@@ -6,21 +6,23 @@
 | --- | --- | --- |
 | `screen_player` | `libs/player` | The player: the sources, the layouts, the mix and the change to the backup. It has no window. |
 | `screen_display` | `libs/display` | The output of the device: the display hardware of Linux |
-| `screen_app` | `app` | The options, the sound of the song, and the window |
+| `screen_app` | `app` | The options, the control by a program, the sound of the song, and the window |
 | `deckcast-screen` | `app/main.cpp` | The program |
 
-Screen uses these libraries of DeckCast core: `dc_media` (video decode), `dc_ui` (the lyrics display, the drawing and the window), `dc_cd` (CD+G graphics), `dc_net` (the LRC reader) and `dc_audio` (the sound of the song).
+Screen uses these libraries of DeckCast core: `dc_media` (video decode), `dc_ui` (the lyrics display, the drawing and the window), `dc_cd` (CD+G graphics), `dc_client` (the connection to a program, the layouts and the LRC reader), `dc_net` (the copies of files) and `dc_audio` (the sound of the song).
 
 ## 2 Classes
 
 ```
 LayerSource                 a picture that can go on the screen
+├── FallbackSource          a main source, and a backup while it is lost
 ├── VideoSource             decodes on its own thread
 │   ├── PlayingVideoSource  a live stream, or a file in a loop
 │   └── SongVideoSource     a karaoke video                         + ClockFollower
 ├── DrawnSource             draws a dc_ui widget
 │   ├── LyricsSource        the lyrics, word by word                + ClockFollower
-│   └── MessageSource       a message
+│   ├── MessageSource       a message
+│   └── CodeSource          the code for the pairing
 └── CdgSource               CD+G graphics                           + ClockFollower
 
 ScreenOutput                a screen that shows layers
@@ -44,8 +46,8 @@ ScreenOutput                a screen that shows layers
 `Player::tick()` runs one time for each screen frame:
 
 1. It calls `update()` on the sources. Each source tells if its picture changed. `update()` never waits for the network or the decoder.
-2. It selects the main video, the backup, or the message.
-3. It calculates the places with `make_layout()`. Each picture keeps its shape.
+2. It selects the zones that have a picture. With none, it selects the message.
+3. It calculates the places with `place_in_zone()`. Each picture keeps its shape. A zone with the mark "grow" fills the screen while no other zone with this mark has a picture.
 4. It gives the layers to the output, but only when a picture or a place changed.
 
 ## 4 Video
@@ -65,7 +67,30 @@ The last frame stays on the screen for 2 seconds after the frames stop, so that 
 
 In the window program, `Song` plays the sound and reports the position. On the finished device, the position comes through the network from the program that plays the song.
 
-## 6 Speed
+## 6 Control by a program
+
+The screen has one way to show a picture: a list of zones (`client::ScreenZone`). The options and a program make the same list, so the player has no code for the four karaoke layouts.
+
+```
+Show                        follows the options or a program
+├── Controller              what a program wants
+│   └── RemoteControl       a program on the network: client::ScreenLink and FileCache
+├── Stage                   makes a source for each zone
+└── Player                  places the sources and gives them to the output
+```
+
+- `client::ScreenLink` searches, pairs and connects. [The module of core](../external/core/docs/modules/client.md) tells how.
+- `RemoteControl` keeps the news of its threads. `Show` takes them at each frame, so the frames never wait for the network.
+- `Stage` compares the contents of two layouts. A video that is in both continues with no break, also in a different place.
+- `FileCache` copies the files that a layout names. A copy that stops continues later. When the space is too small, the oldest files that the layout does not name go first. 64 MB of the disk always stay free.
+- `Show` sends the state of the screen each 10 seconds and after a change: the layout, the frames, the temperature, the load and the problems.
+
+The rules for a program:
+
+- It can name only streams, its own files, and files in the folder of `--media`. A name with a folder is refused.
+- The screen accepts only the key that the pairing proved, for the messages and for the files.
+
+## 7 Speed
 
 The table has the results of `screen_player_bench` on a cloud computer (2.1 GHz x86-64, one thread for the screen).
 

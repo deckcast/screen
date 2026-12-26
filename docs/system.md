@@ -27,7 +27,7 @@ The image is `build/system-pi3/images/deckcast-screen-pi3.img`. A first build ma
 | --- | --- | --- |
 | 1 `SCREEN` | FAT, 256 MB | The firmware, the kernel, the settings and small videos. It is read-only while the system runs. |
 | 2 | squashfs | The system. Nothing can write to it. |
-| 3 `data` | ext4 | Videos, the SSH key of the screen, and the logs of crashes. The first start makes it as large as the card. |
+| 3 `data` | ext4 | Videos, the pairing with the program, the files that the program sent, the SSH key of the screen, and the logs of crashes. The first start makes it as large as the card. |
 
 The log and the statistics are in memory, so the player does not write to the card during normal work.
 
@@ -37,7 +37,8 @@ The log and the statistics are in memory, so the player does not write to the ca
 2. The kernel starts with all the necessary drivers inside. There is no initramfs.
 3. BusyBox init starts `early`, which mounts the file systems and the settings.
 4. The player starts.
-5. All other parts wait for the first picture: the network, SSH, SNMP, the time and the statistics.
+5. The player shows a black picture until the data partition is ready, if it has no video of its own. The pairing with the program is on that partition.
+6. All other parts wait for the first picture: the network, SSH, SNMP, the time and the statistics.
 
 ## 4 No text on the TV
 
@@ -50,6 +51,7 @@ The log and the statistics are in memory, so the player does not write to the ca
 | Failure | Result |
 | --- | --- |
 | The stream stops | The last picture for 2 seconds, then the backup video or a message. The player connects again. |
+| The program or the network stops | The last layout stays. The player connects again, also when the program has a new address. |
 | The player stops | A black screen, and a new player in about 1 second |
 | The player hangs | `run` stops it after 15 seconds with no new status, and starts a new one |
 | The player fails three times in a row, because of a bad setting | It starts without the settings and shows a message. SSH works. |

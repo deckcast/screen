@@ -23,6 +23,12 @@ deckcast-screen --video clip.mp4 --lyrics song.lrc --song song.flac
 | `--display` | Show on the full screen of a TV, with no desktop. Only on Linux, and only when no desktop uses the display |
 | `--hardware-decode` | Decode with the video hardware of the board. Without it, the processor decodes. Only on Linux |
 | `--status-file FILE` | Write the state to a file one time in a second: one `name=value` on each line |
+| `--control FILE` | Let a program control the screen. The file keeps the pairing. See [Control by a program](#control-by-a-program). |
+| `--name NAME` | The name of the screen for the program, before the pairing |
+| `--program ADDRESS` | The address of the program, for a network that blocks the search |
+| `--media FOLDER` | The folder with the files that the program can name |
+| `--cache FOLDER` | The folder for the files that the program sends. It must have no other files. The default is `program-files` next to the file of `--control`. |
+| `--cache-size MB` | The largest size of these files. The default is 4096. |
 | `--stats` | Write the frame counts and the state of the video to the log, one time in 5 seconds |
 | `--version`, `--help` | Write the version and the licences, or the list of options |
 
@@ -33,6 +39,24 @@ deckcast-screen --video clip.mp4 --lyrics song.lrc --song song.flac
 - All other files are karaoke videos. The video follows the song. The sound of the video does not play, so give it with `--song` too.
 
 The lyrics close 4 seconds after the last line.
+
+## Control by a program
+
+With `--control`, a DeckCast program tells the screen what to show:
+
+```sh
+deckcast-screen --control screen/program.json --name Stage
+```
+
+1. The screen searches for programs on the local network and shows a code. The options `--video` and `--lyrics` show a picture together with the code.
+2. A person types the code in the program. The screen keeps the pairing in the file, so it needs no code at the next start.
+3. The program sends the layout, the files and the time of the song. From this time the screen shows only what the program sends.
+
+When the connection stops, the last layout stays on the screen, and the screen connects again. It also finds a program that has a new address. When the program removes the screen, a new code shows.
+
+The search does not cross to other networks, and some networks block it. Then give the address with `--program`.
+
+Floor and Vox have no pages for the screens yet. The example `dc_screen_desk` of DeckCast core is a small program for tests. Its commands pair a screen, select a video, lyrics and a layout, and start the song. Build it with `-DDC_BUILD_EXAMPLES=ON` and `-DDC_LIBRARIES="client;server"`.
 
 ## Streams
 
@@ -51,4 +75,4 @@ When no frames come for 2 seconds, the backup starts. Without a backup, a messag
 
 - The window has no full-screen mode.
 - The CPU decodes the video and mixes the pictures. The finished device uses its video hardware for both.
-- No program controls the player. The options are fixed when it starts.
+- A screen has one program at a time.

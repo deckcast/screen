@@ -9,11 +9,13 @@
 #include <deckcast/screen/video_source.hpp>
 
 #include <deckcast/base/path.hpp>
+#include <deckcast/client/karaoke_layout.hpp>
 
 #include <benchmark/benchmark.h>
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../tests/test_util.hpp"
@@ -26,12 +28,17 @@ using namespace dc::screen;
 constexpr PixelSize kHd{1920, 1080};
 
 /// Makes the lyrics of a song: 60 lines of 6 words, 3 s each.
-std::vector<ui::LyricLine> make_lyrics() {
-    std::vector<ui::LyricLine> lines;
+client::LyricsContent make_lyrics() {
+    client::LyricsContent lyrics;
     for (int i = 0; i < 60; ++i) {
-        lines.push_back(ui::LyricLine::from_text("These are the words we sing", i * 3.0, i * 3.0 + 2.8));
+        client::ScreenLyricLine line;
+        for (const char* word : {"These", "are", "the", "words", "we", "sing"}) {
+            line.words.push_back({word, i * 3.0 + static_cast<f64>(line.words.size()) * 0.4667});
+        }
+        line.end = i * 3.0 + 2.8;
+        lyrics.lines.push_back(std::move(line));
     }
-    return lines;
+    return lyrics;
 }
 
 /// Makes packs that change the CD+G picture as fast as the disc can: one tile in each pack.
@@ -62,11 +69,12 @@ void BM_KaraokeFrame(benchmark::State& state) {
     settings.url = path_to_utf8(file.path());
     settings.loop = true;
     Player player;
-    player.set_main(std::make_unique<PlayingVideoSource>(settings));
-    player.set_lyrics(std::make_unique<LyricsSource>(make_lyrics(), clock));
+    const auto video = std::make_shared<PlayingVideoSource>(settings);
+    const client::KaraokePlaces places = client::karaoke_places({});
+    player.set_zones({{places.video, video}, {places.lyrics, std::make_shared<LyricsSource>(make_lyrics(), clock)}});
     PictureOutput output(kHd);
     f64 now = 0.0;
-    (void)test::wait_for([&] { return player.tick(now, output).value() && !player.main_lost(); });
+    (void)test::wait_for([&] { return player.tick(now, output).value() && video->visible(); });
     for (auto _ : state) {
         now += 0.04;
         // The decoder is on its own thread. Wait for it, so that each iteration has a new frame.

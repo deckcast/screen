@@ -32,8 +32,8 @@ set(DC_BUILD_EXAMPLES OFF)
 set(DC_BUILD_UI ON)
 # Only the core libraries that Screen uses. CMake adds the libraries that they need (dc_audio adds
 # dc_dsp).
-set(DC_LIBRARIES "audio;cd;media;net;ui")
-# dc_media (FFmpeg) decodes the videos. dc_net reads the lyrics files.
+set(DC_LIBRARIES "audio;cd;client;media;net;ui")
+# dc_media (FFmpeg) decodes the videos. dc_client connects the screen to its program.
 set(DC_WITH_FFMPEG ON)
 set(DC_WITH_NET ON)
 add_subdirectory(external/core EXCLUDE_FROM_ALL)

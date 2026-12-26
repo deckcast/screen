@@ -4,7 +4,7 @@
 
 #include <deckcast/base/file_bytes.hpp>
 #include <deckcast/base/path.hpp>
-#include <deckcast/net/lyrics.hpp>
+#include <deckcast/client/screen_lyrics.hpp>
 #include <deckcast/ui/brand.hpp>
 #include <deckcast/ui/label.hpp>
 #include <deckcast/ui/layout.hpp>
@@ -20,12 +20,20 @@ namespace {
 constexpr ui::Size kLyricsSize{460, 150};
 /// The size of a message in logical pixels.
 constexpr ui::Size kMessageSize{560, 315};
-/// The longest time that a line stays lit when the file does not give its end, in seconds.
-constexpr f64 kLongestLine = 8.0;
+/// The size of a pairing code in logical pixels: the code fills most of the width.
+constexpr ui::Size kCodeSize{300, 300 / static_cast<f32>(CodeSource::window_shape)};
 
-/// Gives a time in seconds.
-f64 seconds(std::chrono::milliseconds time) noexcept {
-    return static_cast<f64>(time.count()) / 1000.0;
+/// Gives the lines of the lyrics display.
+std::vector<ui::LyricLine> display_lines(const client::LyricsContent& lyrics) {
+    std::vector<ui::LyricLine> out;
+    for (const client::ScreenLyricLine& line : lyrics.lines) {
+        std::vector<ui::LyricWord> words;
+        for (const client::ScreenWord& word : line.words) {
+            words.emplace_back(word.text, word.start);
+        }
+        out.emplace_back(std::move(words), line.end);
+    }
+    return out;
 }
 
 /// Gives a pixel of a surface (0xAARRGGBB) as a color.
@@ -72,12 +80,12 @@ void DrawnSource::draw(const PixelView& target) {
 // --- LyricsSource -------------------------------------------------------------------------
 
 /// Puts a LyricsView on the full area.
-LyricsSource::LyricsSource(std::vector<ui::LyricLine> lines, const SongClock& clock)
+LyricsSource::LyricsSource(const client::LyricsContent& lyrics, const SongClock& clock)
     : DrawnSource(kLyricsSize), ClockFollower(clock) {
-    for (const ui::LyricLine& line : lines) {
+    for (const client::ScreenLyricLine& line : lyrics.lines) {
         end_ = std::max(end_, line.end + hold);
     }
-    view_ = &root().set_content(std::make_unique<ui::LyricsView>(std::move(lines)));
+    view_ = &root().set_content(std::make_unique<ui::LyricsView>(display_lines(lyrics)));
 }
 
 /// Gives the time to the view. The view asks for a repaint only when a word or a dot changes.
@@ -95,50 +103,37 @@ MessageSource::MessageSource(const std::string& title, const std::string& text) 
     column->set_align(ui::Align::center).set_justify(ui::Justify::center);
     column->add(std::make_unique<ui::BrandMark>(ui::Mark::deckcast, 72.0F));
     column->add(std::make_unique<ui::Label>(title, ui::TextRole::display, ui::TextAlign::center));
-    column->add(std::make_unique<ui::Label>(text, ui::TextRole::body, ui::TextAlign::center));
+    if (!text.empty()) {
+        column->add(std::make_unique<ui::Label>(text, ui::TextRole::body, ui::TextAlign::center));
+    }
+    root().set_content(std::move(column));
+}
+
+// --- CodeSource ---------------------------------------------------------------------------
+
+/// Puts the code above the text.
+CodeSource::CodeSource(const std::string& code) : DrawnSource(kCodeSize) {
+    auto column = std::make_unique<ui::Stack>(ui::Axis::vertical, 8.0F);
+    column->set_align(ui::Align::center).set_justify(ui::Justify::center);
+    column->add(std::make_unique<ui::Label>(code, ui::TextRole::display, ui::TextAlign::center));
+    column->add(std::make_unique<ui::Label>("Type this code in your DeckCast program", ui::TextRole::body,
+                                            ui::TextAlign::center));
     root().set_content(std::move(column));
 }
 
 // --- Lyrics files -------------------------------------------------------------------------
 
-/// Converts the lines of the LRC reader to the lines of the lyrics display.
-std::vector<ui::LyricLine> lyrics_from_lrc(std::string_view lrc) {
-    const std::vector<net::LyricLine> lines = net::parse_lrc(lrc);
-    std::vector<ui::LyricLine> out;
-    for (usize i = 0; i < lines.size(); ++i) {
-        const net::LyricLine& line = lines[i];
-        if (line.text.empty()) {
-            continue;
-        }
-        const f64 start = seconds(line.time);
-        f64 end = line.end ? seconds(*line.end) : start + kLongestLine;
-        if (i + 1 < lines.size()) {
-            end = std::min(end, seconds(lines[i + 1].time));
-        }
-        if (line.words.empty()) {
-            out.push_back(ui::LyricLine::from_text(line.text, start, end));
-            continue;
-        }
-        std::vector<ui::LyricWord> words;
-        for (const net::LyricWord& word : line.words) {
-            words.emplace_back(word.text, seconds(word.time));
-        }
-        out.emplace_back(std::move(words), end);
-    }
-    return out;
-}
-
 /// Reads the file and checks that it has lines.
-Result<std::vector<ui::LyricLine>> load_lyrics(const std::filesystem::path& file) {
+Result<client::LyricsContent> load_lyrics(const std::filesystem::path& file) {
     const auto text = read_text_file(file);
     if (!text.ok()) {
         return text.error();
     }
-    std::vector<ui::LyricLine> lines = lyrics_from_lrc(text.value());
-    if (lines.empty()) {
+    client::LyricsContent lyrics = client::lyrics_from_lrc(text.value());
+    if (lyrics.lines.empty()) {
         return fail(ErrorCode::parse, path_to_utf8(file) + " has no timed lyrics");
     }
-    return lines;
+    return lyrics;
 }
 
 }  // namespace dc::screen

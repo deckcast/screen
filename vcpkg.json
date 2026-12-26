@@ -10,6 +10,7 @@
     "benchmark",
     "gtest",
     "miniaudio",
+    "openssl",
     "libebur128",
     "pffft",
     "curl",

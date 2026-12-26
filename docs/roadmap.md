@@ -5,9 +5,15 @@
 | 1 | Measure video decode, start time and temperature on real boards. The first test board is a Raspberry Pi 3. | The image for the test is ready |
 | 2 | The player in a window: streams, lyrics, CD+G and layouts | This version |
 | 3 | The system for the device: a small Linux with a fast start, no messages on the screen, a restart after each failure, SSH and SNMP | First image for the Raspberry Pi 3. It ran only in an emulator |
-| 4 | Pairing and control from the DeckCast programs | Not started |
+| 4 | Pairing and control from the DeckCast programs | The screen is ready. The pages in Floor and Vox are not |
 | 5 | The same time on all screens, and the delay of the sound in the room | Not started |
 | 6 | Signed updates | Not started |
+
+Open points of step 4:
+
+- The pages in Floor and Vox: pair a screen, and select its layout.
+- A test with a real board and a real venue network.
+- A search on IPv6 networks.
 
 Open points of step 3:
 

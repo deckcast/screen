@@ -29,6 +29,7 @@ TEST(StatusFile, HasOneValueOnEachLine) {
     ShowStatus show;
     show.has_video = true;
     show.lyrics_open = true;
+    show.program = "Vox on BAR-PC";
     show.video.state = VideoState::playing;
     show.video.decoder = "h264_v4l2m2m";
     show.video.size = {1920, 1080};
@@ -36,6 +37,7 @@ TEST(StatusFile, HasOneValueOnEachLine) {
     const std::string text = format_status(show, {29.97, 1.25, 4.0}, {"1920x1080@60", true, 0}, 12.5);
     EXPECT_NE(text.find("updated=12.5\n"), std::string::npos);
     EXPECT_NE(text.find("video=playing\n"), std::string::npos);
+    EXPECT_NE(text.find("\nprogram=Vox on BAR-PC\n"), std::string::npos);
     EXPECT_NE(text.find("\ndecoder=h264_v4l2m2m\n"), std::string::npos);
     EXPECT_NE(text.find("\nvideo_size=1920x1080\n"), std::string::npos);
     EXPECT_NE(text.find("\nerror=first second=3\n"), std::string::npos);

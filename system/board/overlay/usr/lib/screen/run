@@ -22,7 +22,10 @@ player_arguments() {
     fi
     arguments+=(--layout "${SETTINGS[LAYOUT]}" --corner "${SETTINGS[CORNER]}" --window-width "${SETTINGS[WINDOW_WIDTH]}")
     local video=${SETTINGS[VIDEO]} lyrics=${SETTINGS[LYRICS]}
+    # Without a video of its own, the screen is for a program such as Floor or Vox.
     if [[ -z $video ]]; then
+        arguments+=(--control /data/control/program.json --name "${SETTINGS[NAME]}" --media /data/videos)
+        [[ -n ${SETTINGS[PROGRAM]} ]] && arguments+=(--program "${SETTINGS[PROGRAM]}")
         video=/usr/share/screen/test.mp4
         lyrics=${lyrics:-/usr/share/screen/test.lrc}
     fi
