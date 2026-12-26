@@ -10,15 +10,32 @@ You need a card of 1 GB or more. All the data on the card is lost.
 2. Write it to the card with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ("Use custom") or a different card writer. Answer "No" when Imager asks to apply its own settings, because this system does not read them.
 3. Put the card in the Pi. Connect the TV first, then the network cable, and the power last.
 
-The TV stays black during the start. Then a moving test picture shows, with lyrics in a small window. This shows that the player works.
+The TV stays black during the start. Then a moving test picture shows, with lyrics in a small window and a code. This shows that the player works.
 
-## 2 Settings
+## 2 Connect it to a program
+
+A new screen shows a code in the test picture.
+
+1. Connect the screen and the computer with the program to the same network.
+2. Type the code in the program. The code changes after 5 minutes.
+
+The screen then shows what the program sends, also after a new start. It finds the program by itself. If the screen does not show in the program, the network blocks the search. Write the address of the program in `screen.conf`:
+
+```
+PROGRAM=https://192.168.1.20:8650
+```
+
+Floor and Vox have no pages for the screens yet. [window.md](window.md#control-by-a-program) tells how to test the connection.
+
+A screen with a value for `VIDEO` works alone: it plays that video, and no program can control it.
+
+## 3 Settings
 
 The card has a partition with the name `SCREEN`. Each computer can open it.
 
 | File or folder | Contents |
 | --- | --- |
-| `screen.conf` | The settings: the video, the lyrics, the layout, the name, Wi-Fi and SNMP. Each setting has a note in the file. |
+| `screen.conf` | The settings: the program, the video, the lyrics, the layout, the name, Wi-Fi and SNMP. Each setting has a note in the file. |
 | `ssh-keys.txt` | Your public keys for SSH, one on each line |
 | `videos` | Your video and lyrics files. The free space is about 200 MB. For more, use `/data/videos` with SSH. |
 
@@ -37,7 +54,7 @@ BACKUP=party.mp4
 
 The best format is H.264 with 1080p at 30 frames a second, or less. The board has a hardware decoder for it. The processor of the Pi 3 is too slow for large videos in other formats.
 
-## 3 SSH
+## 4 SSH
 
 SSH accepts only keys, and there is no password. Without a key in `ssh-keys.txt`, SSH is off.
 
@@ -60,7 +77,7 @@ The shell is bash. `nano` is the full version with colors. The command `screenct
 
 To copy a video to the card: `scp party.mp4 root@screen.local:/data/videos/`. `VIDEO=party.mp4` finds it there too.
 
-## 4 SNMP
+## 5 SNMP
 
 SNMP is off until `SNMP_USER` and `SNMP_PASSWORD` have a value. It uses version 3 with SHA-256 and AES, and only for reading.
 
@@ -76,7 +93,7 @@ snmpwalk -v3 -l authPriv -u USER -a SHA-256 -A PASSWORD -x AES -X PASSWORD scree
 
 `SNMP_COMMUNITY` turns on version 2c for old monitoring tools. It sends its password as plain text.
 
-## 5 What to look for in the first test
+## 6 What to look for in the first test
 
 - How long the TV is black from power on to the first picture.
 - If the white bar moves with no jumps, and if the edges of the picture are clean.

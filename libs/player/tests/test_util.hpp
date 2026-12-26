@@ -30,6 +30,8 @@ public:
     bool update(f64 /*now*/) override { return std::exchange(changed, false); }
     /// Gives the flag.
     [[nodiscard]] bool visible() const override { return shown; }
+    /// Gives the flag.
+    [[nodiscard]] bool starting() const override { return starts; }
     /// Gives the value.
     [[nodiscard]] f64 shape() const override { return aspect; }
     /// Fills the target.
@@ -41,6 +43,7 @@ public:
 
     bool shown{true};
     bool changed{false};
+    bool starts{false};
     f64 aspect{0.0};
 
 private:

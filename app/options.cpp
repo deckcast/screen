@@ -45,8 +45,8 @@ std::optional<PixelSize> size_from(std::string_view text) {
 /// Reads a width in percent into a part of the screen.
 bool store_percent(f64& target, std::string_view text) {
     const auto percent = number_from(text);
-    if (!percent || *percent < static_cast<int>(kMinWindowWidth * 100) ||
-        *percent > static_cast<int>(kMaxWindowWidth * 100)) {
+    if (!percent || *percent < static_cast<int>(client::min_window_width * 100) ||
+        *percent > static_cast<int>(client::max_window_width * 100)) {
         return false;
     }
     target = *percent / 100.0;
@@ -85,6 +85,25 @@ bool set_switch(Options& options, const std::string& /*value*/) {
     return true;
 }
 
+/// Stores the corner of the small window.
+bool set_corner(Options& options, const std::string& value) {
+    const auto anchor = client::zone_anchor_from(value);
+    return anchor != client::ZoneAnchor::center && store(options.layout.corner, anchor);
+}
+
+/// Stores the address of a program. The pairing needs an encrypted connection.
+bool set_program(Options& options, const std::string& value) {
+    options.program = value;
+    return value.starts_with("https://");
+}
+
+/// Stores a size in megabytes, 100 or more.
+bool set_cache_size(Options& options, const std::string& value) {
+    const auto size = number_from(value);
+    options.cache_megabytes = size ? static_cast<u64>(std::max(*size, 0)) : 0;
+    return options.cache_megabytes >= 100;
+}
+
 /// All options, in the order of the help.
 constexpr std::array kOptions{
     Option{"--video", "INPUT", "The main video: a file, or a stream such as udp://239.1.1.1:5000",
@@ -95,9 +114,9 @@ constexpr std::array kOptions{
     Option{"--start", "SECONDS", "Where the song starts",
            [](Options& o, const std::string& v) { return store_seconds(o.start, v); }},
     Option{"--layout", "NAME", "lyrics-window, video-window, lyrics-band or side-by-side",
-           [](Options& o, const std::string& v) { return store(o.layout.kind, layout_kind_from(v)); }},
+           [](Options& o, const std::string& v) { return store(o.layout.layout, client::karaoke_layout_from(v)); }},
     Option{"--corner", "NAME", "The corner of the small window: top-left, top-right, bottom-left or bottom-right",
-           [](Options& o, const std::string& v) { return store(o.layout.corner, corner_from(v)); }},
+           [](Options& o, const std::string& v) { return set_corner(o, v); }},
     Option{"--window-width", "PERCENT", "The width of the small window, 25 to 50 percent of the screen",
            [](Options& o, const std::string& v) { return store_percent(o.layout.window_width, v); }},
     Option{"--size", "WxH", "The size of the window in pixels",
@@ -107,6 +126,13 @@ constexpr std::array kOptions{
     Option{"--hardware-decode", "", "Decode with the video hardware of the board, if it has one (Linux)",
            &set_switch<&Options::hardware>},
     Option{"--status-file", "FILE", "Write the state to a file one time in a second", &set_text<&Options::status_file>},
+    Option{"--control", "FILE", "Let Floor or Vox control the screen. The file keeps the pairing",
+           &set_text<&Options::control>},
+    Option{"--name", "NAME", "The name of the screen for the program", &set_text<&Options::name>},
+    Option{"--program", "ADDRESS", "The address of the program, such as https://192.168.1.20:8650", &set_program},
+    Option{"--media", "FOLDER", "The folder with the videos that the program can name", &set_text<&Options::media>},
+    Option{"--cache", "FOLDER", "The folder for the files that the program sends", &set_text<&Options::cache>},
+    Option{"--cache-size", "MB", "The largest size of these files", &set_cache_size},
     Option{"--stats", "", "Write the frame counts and the state of the video to the log", &set_switch<&Options::stats>},
     Option{"--version", "", "Write the version and the licences and stop", &set_switch<&Options::version>},
     Option{"--help", "", "Write this help and stop", &set_switch<&Options::help>},

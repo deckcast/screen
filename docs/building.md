@@ -27,7 +27,7 @@ cmake --preset dev
 cmake --build --preset dev
 ```
 
-On Linux, the `dev` preset needs the development packages of FFmpeg, libcurl, xxHash, FreeType, HarfBuzz, X11, Wayland and xkbcommon.
+On Linux, the `dev` preset needs the development packages of FFmpeg, libcurl, OpenSSL, xxHash, FreeType, HarfBuzz, X11, Wayland and xkbcommon.
 
 On Linux, the output for the device also needs `libdrm-dev`. The card image has its own build: see [system.md](system.md).
 

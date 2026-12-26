@@ -33,6 +33,8 @@ public:
     Result<void> start(f64 position, f64 now);
     /// Moves the clock to the position of the sound. Call it one time for each frame.
     void tick(f64 now);
+    /// Moves the clock to a position that a program reports. Only for a song with no sound.
+    void follow(f64 position, f64 now, f64 speed) noexcept { clock_.follow(position, now, speed); }
     /// Gives the clock of the song.
     [[nodiscard]] const SongClock& clock() const noexcept { return clock_; }
 

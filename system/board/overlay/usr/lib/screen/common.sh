@@ -7,7 +7,7 @@ readonly STATUS_FILE=$RUN/status
 
 # The settings and their values when the file does not have them.
 declare -A SETTINGS=(
-    [NAME]=screen [VIDEO]= [BACKUP]= [LYRICS]= [LAYOUT]=lyrics-window [CORNER]=bottom-right [WINDOW_WIDTH]=35
+    [NAME]=screen [PROGRAM]= [VIDEO]= [BACKUP]= [LYRICS]= [LAYOUT]=lyrics-window [CORNER]=bottom-right [WINDOW_WIDTH]=35
     [WIFI_NAME]= [WIFI_PASSWORD]= [WIFI_COUNTRY]= [SNMP_USER]= [SNMP_PASSWORD]= [SNMP_COMMUNITY]=
     [TIME_SERVER]=pool.ntp.org
 )
@@ -52,6 +52,7 @@ must_match() {
 check_settings() {
     local result=0
     must_match NAME '[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?' screen || result=1
+    must_match PROGRAM '|https://[^[:space:]]+' '' || result=1
     must_match LAYOUT 'lyrics-window|video-window|lyrics-band|side-by-side' lyrics-window || result=1
     must_match CORNER '(top|bottom)-(left|right)' bottom-right || result=1
     must_match WINDOW_WIDTH '2[5-9]|[34][0-9]|50' 35 || result=1

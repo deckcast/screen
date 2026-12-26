@@ -3,12 +3,11 @@
 #pragma once
 
 /// @file
-/// The layouts of a screen: where the video and the lyrics go. All functions only calculate rectangles.
+/// The places of the pictures on a screen. A program and the options give zones in parts of the screen, and these
+/// functions calculate the pixels. See deckcast/client/screen_message.hpp for the zones.
 
 #include <deckcast/base/types.hpp>
-
-#include <optional>
-#include <string_view>
+#include <deckcast/client/screen_message.hpp>
 
 namespace dc::screen {
 
@@ -35,56 +34,11 @@ struct PixelRect {
     friend bool operator==(const PixelRect&, const PixelRect&) = default;
 };
 
-/// How the video and the lyrics share the screen while somebody sings.
-enum class LayoutKind : u8 {
-    lyrics_window,  ///< The video fills the screen, and the lyrics are in a small window.
-    video_window,   ///< The lyrics fill the screen, and the video is in a small window.
-    lyrics_band,    ///< The video fills the screen, and the lyrics are in a band at the bottom.
-    side_by_side,   ///< The video is at the left and the lyrics are at the right.
-};
-
-/// The corner of the screen where the small window goes.
-enum class Corner : u8 { top_left, top_right, bottom_left, bottom_right };
-
-/// The smallest width of the small window, as a part of the screen width.
-inline constexpr f64 kMinWindowWidth = 0.25;
-/// The largest width of the small window, as a part of the screen width.
-inline constexpr f64 kMaxWindowWidth = 0.50;
-
-/// The settings of a layout.
-struct LayoutSettings {
-    LayoutKind kind{LayoutKind::lyrics_window};  ///< How the video and the lyrics share the screen.
-    Corner corner{Corner::bottom_right};         ///< Where the small window goes.
-    f64 window_width{0.35};  ///< The width of the small window, from kMinWindowWidth to kMaxWindowWidth.
-    f64 margin{0.03};        ///< The space at the edges that a TV can hide, as a part of the screen height.
-};
-
-/// The places of the two pictures.
-struct ScreenLayout {
-    PixelRect video;           ///< The video. Its picture keeps its shape in this box.
-    PixelRect lyrics;          ///< The lyrics.
-    bool lyrics_on_top{true};  ///< The lyrics cover the video, or the video covers the lyrics.
-};
-
-/// The shapes (width / height) of the two pictures. A shape of 0 is a picture that can have any shape.
-struct PictureShapes {
-    f64 video{0.0};   ///< The shape of the video.
-    f64 lyrics{0.0};  ///< The shape of the lyrics.
-};
-
-/// Calculates the places for a screen. Settings outside their limits get the nearest limit.
-[[nodiscard]] ScreenLayout make_layout(const LayoutSettings& settings, PixelSize screen, PictureShapes shapes = {});
-
 /// Gives the largest rectangle with a shape (width / height) in the middle of a box. A shape of 0 gives the box.
 [[nodiscard]] PixelRect fit_inside(const PixelRect& box, f64 shape) noexcept;
 
-/// Gives the name of a layout for options and settings files, for example "lyrics-window".
-[[nodiscard]] std::string_view to_string(LayoutKind kind) noexcept;
-/// Gives the name of a corner for options and settings files, for example "top-left".
-[[nodiscard]] std::string_view to_string(Corner corner) noexcept;
-/// Finds a layout by its name.
-[[nodiscard]] std::optional<LayoutKind> layout_kind_from(std::string_view name) noexcept;
-/// Finds a corner by its name.
-[[nodiscard]] std::optional<Corner> corner_from(std::string_view name) noexcept;
+/// Calculates where a picture goes in its zone. shape is the shape of the picture, or 0 when it can have any shape.
+/// The result is always inside the screen. A screen with no pixels gives an empty rectangle.
+[[nodiscard]] PixelRect place_in_zone(const client::ZonePlace& zone, PixelSize screen, f64 shape) noexcept;
 
 }  // namespace dc::screen

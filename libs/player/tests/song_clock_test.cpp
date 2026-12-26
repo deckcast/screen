@@ -53,5 +53,17 @@ TEST(Backoff, DoublesUpToTheLimit) {
     EXPECT_EQ(backoff.next(), 250ms);
 }
 
+/// A program that stops and starts the song moves the clock at once.
+TEST(SongClock, FollowsTheSpeed) {
+    SongClock clock;
+    clock.follow(10.0, 0.0, 1.0);
+    EXPECT_DOUBLE_EQ(clock.position(1.0), 11.0);
+    clock.follow(11.02, 1.0, 0.0);
+    EXPECT_FALSE(clock.running());
+    EXPECT_DOUBLE_EQ(clock.position(5.0), 11.02);
+    clock.follow(11.02, 5.0, 1.0);
+    EXPECT_DOUBLE_EQ(clock.position(6.0), 12.02);
+}
+
 }  // namespace
 }  // namespace dc::screen

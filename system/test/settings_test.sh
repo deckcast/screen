@@ -24,25 +24,27 @@ problems=$(load_settings "$here/../board/boot/screen.conf") || { echo "FAILED: $
 
 # Notes, spaces, the line ends of Windows, and a last line with no end.
 # shellcheck disable=SC2016
-printf '# note\r\n\r\n NAME = bar-2 \r\nVIDEO=my video = 1.mp4\r\nWIFI_PASSWORD=$(reboot) "x"' >"$file"
+printf '# note\r\n\r\n NAME = bar-2 \r\nPROGRAM=https://192.168.1.20:8650\r\nVIDEO=my video = 1.mp4\r\nWIFI_PASSWORD=$(reboot) "x"' >"$file"
 load_settings "$file" || ((++failures))
 expect NAME bar-2
+expect PROGRAM https://192.168.1.20:8650
 expect VIDEO 'my video = 1.mp4'
 # shellcheck disable=SC2016
 expect WIFI_PASSWORD '$(reboot) "x"'
 
 # Each bad line gives a text, and the setting keeps a correct value.
-printf 'NAME=a b\nLAYOUT=round\nWINDOW_WIDTH=99\nSNMP_PASSWORD=short\nCOLOR=red\nhello\nTIME_SERVER=x;y\n' >"$file"
+printf 'NAME=a b\nLAYOUT=round\nWINDOW_WIDTH=99\nSNMP_PASSWORD=short\nPROGRAM=http://a\nCOLOR=red\nhello\nTIME_SERVER=x;y\n' >"$file"
 if load_settings "$file" >/dev/null; then
     echo 'FAILED: the bad settings gave no error'
     ((++failures))
 fi
 problems=$(load_settings "$file")
-for part in NAME LAYOUT WINDOW_WIDTH SNMP_PASSWORD COLOR 'line 6' TIME_SERVER; do expect_text "$problems" "$part"; done
+for part in NAME LAYOUT WINDOW_WIDTH SNMP_PASSWORD COLOR 'line 7' PROGRAM TIME_SERVER; do expect_text "$problems" "$part"; done
 expect NAME screen
 expect LAYOUT lyrics-window
 expect WINDOW_WIDTH 35
 expect SNMP_PASSWORD ''
+expect PROGRAM ''
 expect TIME_SERVER pool.ntp.org
 
 # Streams and full paths stay as they are.

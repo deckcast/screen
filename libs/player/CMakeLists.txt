@@ -6,6 +6,7 @@ screen_add_library(player
   SOURCES
     src/cdg_source.cpp
     src/drawn_source.cpp
+    src/fallback_source.cpp
     src/layout.cpp
     src/output.cpp
     src/player.cpp
@@ -13,13 +14,13 @@ screen_add_library(player
     src/video_source.cpp
   DEPS
     deckcast::cd
+    deckcast::client
     deckcast::media
     deckcast::ui
-  PRIVATE_DEPS
-    deckcast::net
   TESTS
     tests/cdg_source_test.cpp
     tests/drawn_source_test.cpp
+    tests/fallback_source_test.cpp
     tests/layout_test.cpp
     tests/player_test.cpp
     tests/song_clock_test.cpp

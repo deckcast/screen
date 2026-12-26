@@ -27,7 +27,10 @@ public:
 
     /// Corrects the clock with the position that the player of the song reports. A small difference is corrected in
     /// small steps, because the reports are not regular. A large difference is a jump in the song.
-    void follow(f64 reported, f64 now) noexcept;
+    void follow(f64 reported, f64 now) noexcept { follow(reported, now, speed_); }
+
+    /// Does the same for a song that can also start and stop. A change of the speed is a jump.
+    void follow(f64 reported, f64 now, f64 speed) noexcept;
 
     /// The difference that follow() handles as a jump.
     static constexpr f64 jump = 0.1;

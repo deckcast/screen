@@ -51,6 +51,7 @@ std::string format_status(const ShowStatus& show, const FrameTimes::Summary& tim
         {"video", show.has_video ? to_string(v.state) : "none"},
         {"backup", show.backup_open ? "yes" : "no"},
         {"lyrics", show.lyrics_open ? "yes" : "no"},
+        {"program", one_line(show.program)},
         {"decoder", v.decoder},
         {"video_size", v.size.width > 0 ? std::to_string(v.size.width) + "x" + std::to_string(v.size.height) : ""},
         {"frames_shown", std::to_string(v.shown)},

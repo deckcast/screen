@@ -2,10 +2,14 @@
 // Copyright (C) 2026 The DeckCast authors
 #include <deckcast/screen/player.hpp>
 
+#include <deckcast/client/karaoke_layout.hpp>
+
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include "test_util.hpp"
 
@@ -19,18 +23,23 @@ constexpr ui::Color kGreen{0, 255, 0, 255};
 constexpr ui::Color kBlue{0, 0, 255, 255};
 constexpr ui::Color kBlack{0, 0, 0, 255};
 
-/// A player on a picture of 320 x 180 with a red main video and green lyrics.
+/// A player on a picture of 320 x 180 with a red video below green lyrics.
 class PlayerTest : public ::testing::Test {
 protected:
-    /// Makes the sources.
+    /// Puts both sources in the zones of a lyrics window.
     void SetUp() override {
-        auto main = std::make_unique<ColorSource>(kRed);
-        auto lyrics = std::make_unique<ColorSource>(kGreen);
-        main_ = main.get();
-        lyrics_ = lyrics.get();
         lyrics_->shown = false;
-        player_.set_main(std::move(main));
-        player_.set_lyrics(std::move(lyrics));
+        use_layout({});
+    }
+
+    /// Puts both sources in the zones of a layout.
+    void use_layout(const client::KaraokeSettings& settings) {
+        const client::KaraokePlaces places = client::karaoke_places(settings);
+        std::vector<Zone> zones{{places.video, video_}, {places.lyrics, lyrics_}};
+        if (!places.lyrics_on_top) {
+            std::ranges::reverse(zones);
+        }
+        player_.set_zones(std::move(zones));
     }
 
     /// Shows a frame. Gives true when the picture changed.
@@ -45,8 +54,8 @@ protected:
 
     Player player_;
     PictureOutput output_{{320, 180}};
-    ColorSource* main_{nullptr};
-    ColorSource* lyrics_{nullptr};
+    std::shared_ptr<ColorSource> video_{std::make_shared<ColorSource>(kRed)};
+    std::shared_ptr<ColorSource> lyrics_{std::make_shared<ColorSource>(kGreen)};
 };
 
 /// The lyrics open when they are visible, and close when the song is over.
@@ -55,7 +64,6 @@ TEST_F(PlayerTest, OpensTheLyricsWhileSomebodySings) {
     EXPECT_EQ(at(270, 150), kRed);
     lyrics_->shown = true;
     EXPECT_TRUE(tick(0.1));
-    EXPECT_TRUE(player_.lyrics_open());
     EXPECT_EQ(at(270, 150), kGreen);
     EXPECT_EQ(at(20, 20), kRed);
     EXPECT_EQ(at(319, 179), kRed) << "the margin";
@@ -64,22 +72,25 @@ TEST_F(PlayerTest, OpensTheLyricsWhileSomebodySings) {
     EXPECT_EQ(at(270, 150), kRed);
 }
 
-/// A frame with no change does not go to the output.
+/// A frame with no change does not go to the output. New zones always go, because a new source can have the address of
+/// an old one.
 TEST_F(PlayerTest, PresentsOnlyChanges) {
     EXPECT_TRUE(tick(0.0));
     const auto first = output_.image();
     EXPECT_FALSE(tick(0.1));
     EXPECT_EQ(output_.image(), first);
-    main_->changed = true;
+    video_->changed = true;
     EXPECT_TRUE(tick(0.2));
     EXPECT_FALSE(tick(0.3));
-    player_.set_layout({LayoutKind::side_by_side});
-    EXPECT_FALSE(tick(0.4)) << "the layout has no effect while nobody sings";
+    use_layout({client::KaraokeLayout::side_by_side});
+    EXPECT_TRUE(tick(0.4));
+    EXPECT_EQ(at(310, 90), kRed) << "the layout has no effect while nobody sings";
+    EXPECT_FALSE(tick(0.5));
 }
 
 /// With the video in the window, the lyrics fill the screen and the video covers them.
 TEST_F(PlayerTest, PutsTheVideoInTheWindow) {
-    player_.set_layout({LayoutKind::video_window, Corner::top_left});
+    use_layout({client::KaraokeLayout::video_window, client::ZoneAnchor::top_left});
     lyrics_->shown = true;
     EXPECT_TRUE(tick(0.0));
     EXPECT_EQ(at(20, 20), kRed);
@@ -88,67 +99,66 @@ TEST_F(PlayerTest, PutsTheVideoInTheWindow) {
 
 /// The parts of the screen with no picture are black.
 TEST_F(PlayerTest, KeepsTheShapeWithBlackBars) {
-    main_->aspect = 4.0 / 3;
+    video_->aspect = 4.0 / 3;
     EXPECT_TRUE(tick(0.0));
     EXPECT_EQ(at(20, 90), kBlack);
     EXPECT_EQ(at(160, 90), kRed);
     EXPECT_EQ(at(300, 90), kBlack);
 }
 
-/// The backup exists only while the main video is lost. The lyrics stay on the screen.
-TEST_F(PlayerTest, PlaysTheBackupWhileTheVideoIsLost) {
-    int made = 0;
-    player_.set_backup([&made] {
-        ++made;
-        return std::make_unique<ColorSource>(kBlue);
-    });
-    lyrics_->shown = true;
-    EXPECT_TRUE(tick(0.0));
-    EXPECT_EQ(made, 0);
-    main_->shown = false;
-    EXPECT_TRUE(tick(1.0));
-    EXPECT_TRUE(player_.main_lost());
-    EXPECT_EQ(at(20, 20), kBlue);
-    EXPECT_EQ(at(270, 150), kGreen);
-    tick(1.1);
-    EXPECT_EQ(made, 1);
-    main_->shown = true;
-    EXPECT_TRUE(tick(2.0));
-    EXPECT_EQ(at(20, 20), kRed);
-    EXPECT_FALSE(player_.main_lost());
-}
-
-/// A new video has some time to start: the screen is black, then the message shows.
-TEST_F(PlayerTest, WaitsBeforeTheMessage) {
-    main_->shown = false;
-    EXPECT_FALSE(tick(0.0) && output_.image()->at(160, 90) != kBlack);
-    EXPECT_FALSE(player_.main_lost());
-    EXPECT_TRUE(tick(Player::start_grace + 0.1));
-    EXPECT_TRUE(player_.main_lost());
-    EXPECT_NE(at(5, 5), kBlack) << "the background of the message";
-}
-
-/// The lyrics window covers a part of the message, so the lyrics fill the screen when there is no video.
+/// The lyrics fill the screen when the video is lost. While a video starts, they stay in their window, so that they do
+/// not move two times.
 TEST_F(PlayerTest, GivesTheScreenToTheLyricsWithNoVideo) {
     lyrics_->shown = true;
+    video_->shown = false;
+    video_->starts = true;
     EXPECT_TRUE(tick(0.0));
-    EXPECT_EQ(at(20, 20), kRed);
-    main_->shown = false;
+    EXPECT_EQ(at(20, 20), kBlack);
+    EXPECT_EQ(at(270, 150), kGreen);
+    video_->starts = false;
     EXPECT_TRUE(tick(1.0));
-    EXPECT_TRUE(player_.main_lost());
-    EXPECT_EQ(at(160, 90), kGreen);
-    main_->shown = true;
+    EXPECT_EQ(at(20, 20), kGreen);
+    video_->shown = true;
     EXPECT_TRUE(tick(2.0));
     EXPECT_EQ(at(20, 20), kRed);
 }
 
-/// A player with no video shows the message at once.
-TEST(PlayerMessage, ShowsWithNoVideo) {
+/// The message shows only when no zone has a picture and no zone gets one soon.
+TEST_F(PlayerTest, ShowsTheMessageWithNoPicture) {
+    player_.set_message(std::make_shared<ColorSource>(kBlue));
+    video_->shown = false;
+    video_->starts = true;
+    tick(0.0);
+    EXPECT_FALSE(player_.message_open());
+    video_->starts = false;
+    EXPECT_TRUE(tick(1.0));
+    EXPECT_TRUE(player_.message_open());
+    EXPECT_EQ(at(5, 5), kBlue);
+    player_.set_message(nullptr);
+    EXPECT_TRUE(tick(2.0));
+    EXPECT_EQ(at(5, 5), kBlack);
+}
+
+/// Zones of a program that are not a karaoke layout: two halves, and one more zone above them.
+TEST_F(PlayerTest, ShowsAnyZones) {
+    client::ZonePlace left;
+    left.area = {0.0, 0.0, 0.5, 1.0};
+    client::ZonePlace right;
+    right.area = {0.5, 0.0, 0.5, 1.0};
+    lyrics_->shown = true;
+    player_.set_zones({{left, video_}, {right, lyrics_}});
+    client::ZonePlace middle;
+    middle.area = {0.4, 0.4, 0.2, 0.2};
+    player_.add_zone({middle, std::make_shared<ColorSource>(kBlue)});
+    EXPECT_TRUE(tick(0.0));
+    EXPECT_EQ(at(10, 90), kRed);
+    EXPECT_EQ(at(310, 90), kGreen);
+    EXPECT_EQ(at(160, 90), kBlue);
+}
+
+/// An output with no size gives an error.
+TEST(PlayerOutput, RefusesNoSize) {
     Player player;
-    PictureOutput output({320, 180});
-    ASSERT_TRUE(player.tick(0.0, output).ok());
-    ASSERT_NE(output.image(), nullptr);
-    EXPECT_NE(output.image()->at(5, 5), kBlack);
     PictureOutput none({0, 0});
     EXPECT_FALSE(player.tick(1.0, none).ok());
 }

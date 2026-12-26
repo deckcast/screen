@@ -41,7 +41,19 @@ TEST(Options, ReadsAllValues) {
                                "--display",
                                "--hardware-decode",
                                "--status-file",
-                               "state"});
+                               "state",
+                               "--control",
+                               "program.json",
+                               "--name",
+                               "Bar",
+                               "--program",
+                               "https://192.168.1.20:8650",
+                               "--media",
+                               "videos",
+                               "--cache",
+                               "copies",
+                               "--cache-size",
+                               "500"});
     ASSERT_TRUE(parsed.ok()) << parsed.error().message;
     const Options& o = parsed.value();
     EXPECT_EQ(o.video, "a.mp4");
@@ -49,8 +61,8 @@ TEST(Options, ReadsAllValues) {
     EXPECT_EQ(o.lyrics, "c.lrc");
     EXPECT_EQ(o.song, "c.flac");
     EXPECT_DOUBLE_EQ(o.start, 12.0);
-    EXPECT_EQ(o.layout.kind, LayoutKind::video_window);
-    EXPECT_EQ(o.layout.corner, Corner::top_left);
+    EXPECT_EQ(o.layout.layout, client::KaraokeLayout::video_window);
+    EXPECT_EQ(o.layout.corner, client::ZoneAnchor::top_left);
     EXPECT_DOUBLE_EQ(o.layout.window_width, 0.4);
     EXPECT_EQ(o.size, (PixelSize{1920, 1080}));
     EXPECT_EQ(o.screenshot, "out.png");
@@ -58,6 +70,12 @@ TEST(Options, ReadsAllValues) {
     EXPECT_TRUE(o.display);
     EXPECT_TRUE(o.hardware);
     EXPECT_EQ(o.status_file, "state");
+    EXPECT_EQ(o.control, "program.json");
+    EXPECT_EQ(o.name, "Bar");
+    EXPECT_EQ(o.program, "https://192.168.1.20:8650");
+    EXPECT_EQ(o.media, "videos");
+    EXPECT_EQ(o.cache, "copies");
+    EXPECT_EQ(o.cache_megabytes, 500U);
     EXPECT_FALSE(o.help);
 }
 
@@ -68,7 +86,9 @@ TEST(Options, RefusesBadValues) {
     for (const auto& [name, value] : std::vector<std::pair<std::string, std::string>>{{"--start", "-1"},
                                                                                       {"--start", "1x"},
                                                                                       {"--layout", "grid"},
-                                                                                      {"--corner", "middle"},
+                                                                                      {"--corner", "center"},
+                                                                                      {"--program", "http://vox"},
+                                                                                      {"--cache-size", "-5"},
                                                                                       {"--window-width", "80"},
                                                                                       {"--size", "1920"},
                                                                                       {"--size", "10x10"},

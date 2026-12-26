@@ -223,6 +223,8 @@ def check_technician(machine):
     assert machine.ssh("ls /usr/share/nano/screen.nanorc /usr/share/nano/sh.nanorc")
     status = machine.ssh("screenctl status")
     print("  " + status.replace("\n", "\n  ").rstrip())
+    assert "Program        none" in status, status
+    machine.ssh("for i in $(seq 30); do [[ -s /data/control/program.json ]] && exit; sleep 1; done; exit 1")
     assert "test-screen" in status and "playing, 1920x1080" in status and "yes, 1920x1080@" in status, status
     size = int(machine.ssh("df -m /data | tail -1 | awk '{ print $2 }'"))
     assert size > 400, f"The data partition did not grow: {size} MB"
