@@ -19,7 +19,7 @@ using client::MediaPlace;
 using client::ScreenMedia;
 using client::ScreenZone;
 
-/// A stage that finds the files of a table.
+/// A stage that finds the files of a table. It uses one decoder thread, because TSan does not see the locks in FFmpeg.
 class StageTest : public ::testing::Test {
 protected:
     /// Shows a frame.
@@ -40,12 +40,13 @@ protected:
     PictureOutput output_{{320, 180}};
     std::map<std::string, std::string> files_;
     f64 now_{0.0};
-    Stage stage_{player_, clock_,
+    Stage stage_{player_,
+                 clock_,
                  [this](const ScreenMedia& media) {
                      const auto found = files_.find(media.value);
                      return found != files_.end() ? std::optional(found->second) : std::nullopt;
                  },
-                 false};
+                 {.threads = 1}};
 };
 
 /// A video that is in the next layout too continues, also in a different place. An equal layout opens no input again.

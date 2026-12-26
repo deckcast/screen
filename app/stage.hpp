@@ -24,12 +24,18 @@ namespace dc::screen::app {
 /// Gives the input for a video or a file, or no value when it is not on the screen yet.
 using FindMedia = std::function<std::optional<std::string>(const client::ScreenMedia& media)>;
 
+/// How the stage decodes its videos.
+struct DecodeOptions {
+    bool hardware{false};  ///< Use the video hardware of the board.
+    int threads{0};        ///< The decoder threads of each video. 0 uses the number of the hardware.
+};
+
 /// Keeps the pictures of the layout on the screen. When a new layout has a picture that is on the screen already, the
 /// picture continues with no break.
 class Stage {
 public:
-    /// Uses a player and a clock, which must live longer than the stage. hardware decodes with the video hardware.
-    Stage(Player& player, const SongClock& clock, FindMedia find, bool hardware);
+    /// Uses a player and a clock, which must live longer than the stage.
+    Stage(Player& player, const SongClock& clock, FindMedia find, DecodeOptions decode);
 
     /// Replaces the layout.
     void show(const std::vector<client::ScreenZone>& zones);
@@ -73,7 +79,7 @@ private:
     Player& player_;
     const SongClock& clock_;
     FindMedia find_;
-    bool hardware_;
+    DecodeOptions decode_;
     std::vector<Shown> zones_;
 };
 

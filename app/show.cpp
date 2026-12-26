@@ -101,12 +101,11 @@ Show::Show(Options options, std::unique_ptr<Song> song, std::unique_ptr<Controll
     : options_(std::move(options)),
       song_(std::move(song)),
       controller_(std::move(controller)),
-      stage_(
-          player_, song_->clock(),
-          [this](const client::ScreenMedia& media) {
-              return layout_ ? controller_->find(media) : std::optional(media.value);
-          },
-          options_.hardware) {}
+      stage_(player_, song_->clock(),
+             [this](const client::ScreenMedia& media) {
+                 return layout_ ? controller_->find(media) : std::optional(media.value);
+             },
+             {.hardware = options_.hardware}) {}
 
 /// Opens each part that the options name.
 Result<std::unique_ptr<Show>> Show::open(const Options& options, std::unique_ptr<Controller> controller) {

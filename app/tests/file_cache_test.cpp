@@ -77,7 +77,9 @@ protected:
         program_.files["https://vox:1/api/v1/screens/files/" + id] = std::string(size, 'x');
     }
 
-    fs::path folder_{test::temp_file("cache")};
+    /// The tests can run at the same time, so each one has a folder of its own.
+    fs::path folder_{
+        test::temp_file(std::string("cache_") + ::testing::UnitTest::GetInstance()->current_test_info()->name())};
     FakeProgram program_;
 };
 
@@ -121,6 +123,18 @@ TEST_F(FileCacheTest, TriesAgain) {
     program_.away = false;
     EXPECT_TRUE(test::wait_for([&] { return cache->find("a.mp4").has_value(); }));
     EXPECT_EQ(cache->error(), "");
+}
+
+/// A folder that somebody removed comes back.
+TEST_F(FileCacheTest, MakesItsFolderAgain) {
+    lend("a.mp4", 10);
+    lend("b.mp4", 10);
+    const auto cache = open();
+    cache->want({"a.mp4"});
+    ASSERT_TRUE(test::wait_for([&] { return cache->find("a.mp4").has_value(); }));
+    fs::remove_all(folder_);
+    cache->want({"b.mp4"});
+    EXPECT_TRUE(test::wait_for([&] { return cache->find("b.mp4").has_value(); }));
 }
 
 /// The oldest file goes first, and a file that the screen needs never goes.

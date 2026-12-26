@@ -38,16 +38,11 @@ bool contains(const std::vector<std::string>& list, const std::string& text) {
 
 }  // namespace
 
-/// Makes the folder and starts the thread.
+/// Starts the thread.
 FileCache::FileCache(fs::path folder, u64 limit, MakeClient make_client)
     : folder_(std::move(folder)), limit_(limit), make_client_(std::move(make_client)) {
     if (!make_client_) {
         make_client_ = pinned_client;
-    }
-    std::error_code error;
-    fs::create_directories(folder_, error);
-    if (error) {
-        error_ = "Cannot make the folder " + path_to_utf8(folder_);
     }
     thread_ = std::thread([this] { run(); });
 }
@@ -150,8 +145,13 @@ std::optional<FileCache::Job> FileCache::next_job(const std::string& failed) con
     return found == order.end() ? std::nullopt : std::optional(Job{*found, *program_});
 }
 
-/// Continues the part of an earlier try.
+/// Continues the part of an earlier try. It makes the folder each time, because a person can remove it.
 std::string FileCache::copy(const Job& job) {
+    std::error_code no_folder;
+    fs::create_directories(folder_, no_folder);
+    if (no_folder) {
+        return "Cannot make the folder " + path_to_utf8(folder_);
+    }
     net::HttpRequest request;
     request.url = job.program.url + std::string(client::screen_files_path) + net::url_encode(job.id);
     request.headers = {{"Authorization", "Bearer " + job.program.token}};

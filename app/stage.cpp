@@ -29,8 +29,8 @@ bool is_cdg(const std::filesystem::path& file) {
 }  // namespace
 
 /// Keeps the parts.
-Stage::Stage(Player& player, const SongClock& clock, FindMedia find, bool hardware)
-    : player_(player), clock_(clock), find_(std::move(find)), hardware_(hardware) {}
+Stage::Stage(Player& player, const SongClock& clock, FindMedia find, DecodeOptions decode)
+    : player_(player), clock_(clock), find_(std::move(find)), decode_(decode) {}
 
 /// Takes each old picture with an equal content one time.
 void Stage::show(const std::vector<client::ScreenZone>& zones) {
@@ -69,20 +69,22 @@ Stage::Shown Stage::make(const client::ScreenZone& zone) const {
 
 /// The source tries again by itself, so only a file that is not there yet gives nothing.
 FallbackSource::Maker Stage::video_maker(const client::ScreenMedia& media) const {
-    return [find = find_, hardware = hardware_, media]() -> std::unique_ptr<LayerSource> {
+    return [find = find_, decode = decode_, media]() -> std::unique_ptr<LayerSource> {
         const auto input = find(media);
         if (!input) {
             return nullptr;
         }
         VideoSettings settings = VideoSettings::from_input(*input);
-        settings.hardware = hardware;
+        settings.hardware = decode.hardware;
+        settings.threads = decode.threads;
         return std::make_unique<PlayingVideoSource>(std::move(settings));
     };
 }
 
 /// A CD+G file that is not correct does not open a second time.
 FallbackSource::Maker Stage::song_maker(const client::ScreenMedia& media, std::shared_ptr<std::string> problem) const {
-    return [find = find_, &clock = clock_, media, problem = std::move(problem)]() -> std::unique_ptr<LayerSource> {
+    return [find = find_, &clock = clock_, decode = decode_, media,
+            problem = std::move(problem)]() -> std::unique_ptr<LayerSource> {
         const auto input = problem->empty() ? find(media) : std::nullopt;
         if (!input) {
             return nullptr;
@@ -97,6 +99,7 @@ FallbackSource::Maker Stage::song_maker(const client::ScreenMedia& media, std::s
         }
         VideoSettings settings;
         settings.url = *input;
+        settings.threads = decode.threads;
         return std::make_unique<SongVideoSource>(std::move(settings), clock);
     };
 }
