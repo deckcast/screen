@@ -17,15 +17,13 @@ The TV stays black during the start. Then a moving test picture shows, with lyri
 A new screen shows a code in the test picture.
 
 1. Connect the screen and the computer with the program to the same network.
-2. Type the code in the program. The code changes after 5 minutes.
+2. In Floor or Vox, open the page "Screens", select "Add a screen" and type the code. The code changes after 5 minutes.
 
-The screen then shows what the program sends, also after a new start. It finds the program by itself. If the screen does not show in the program, the network blocks the search. Write the address of the program in `screen.conf`:
+The screen then shows what the program sends, also after a new start. It finds the program by itself. If the screen does not show in the program, the network blocks the search. Write the address of the program in `screen.conf`. The status bar of the program shows the name and the port. The port of Vox is 8650, and the port of Floor is 8651.
 
 ```
 PROGRAM=https://192.168.1.20:8650
 ```
-
-Floor and Vox have no pages for the screens yet. [window.md](window.md#control-by-a-program) tells how to test the connection.
 
 A screen with a value for `VIDEO` works alone: it plays that video, and no program can control it.
 
