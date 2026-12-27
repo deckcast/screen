@@ -56,7 +56,7 @@ When the connection stops, the last layout stays on the screen, and the screen c
 
 The search does not cross to other networks, and some networks block it. Then give the address with `--program`.
 
-Floor and Vox have no pages for the screens yet. The example `dc_screen_desk` of DeckCast core is a small program for tests. Its commands pair a screen, select a video, lyrics and a layout, and start the song. Build it with `-DDC_BUILD_EXAMPLES=ON` and `-DDC_LIBRARIES="client;server"`.
+The page "Screens" of [Floor](https://github.com/deckcast/floor/blob/main/docs/screens.md) and [Vox](https://github.com/deckcast/vox/blob/main/docs/screens.md) controls the screens. The example `dc_screen_desk` of DeckCast core is a small program for tests. Its commands pair a screen, select a video, lyrics and a layout, and start the song. Build it with `-DDC_BUILD_EXAMPLES=ON` and `-DDC_LIBRARIES="client;server"`.
 
 ## Streams
 
