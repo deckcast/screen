@@ -107,6 +107,25 @@ void BM_LyricsWord(benchmark::State& state) {
 }
 BENCHMARK(BM_LyricsWord)->Arg(672)->Arg(1920)->Unit(benchmark::kMicrosecond);
 
+/// One step of a quiz question on a full screen in full HD: the bar and the seconds. There are 5 steps in a second.
+void BM_QuestionStep(benchmark::State& state) {
+    s64 time = 0;
+    QuestionSource source({"Question 3 of 10",
+                           "Which band had seven number one songs?",
+                           {"The Lumen Coast", "Night Ferry", "Paper Moon", "Harbor Lights"},
+                           0,
+                           3'600'000'000'000},
+                          [&time] { return time; });
+    std::vector<ui::Color> pixels(static_cast<usize>(kHd.width) * static_cast<usize>(kHd.height));
+    for (auto _ : state) {
+        time += 200'000'000;
+        source.update(0.0);
+        source.draw({pixels.data(), kHd.width, kHd.height, kHd.width});
+        benchmark::ClobberMemory();
+    }
+}
+BENCHMARK(BM_QuestionStep)->Unit(benchmark::kMicrosecond);
+
 /// One screen frame of CD+G with the most packs: 5 packs, the picture and the scale to 1440 x 1080.
 void BM_CdgFrame(benchmark::State& state) {
     SongClock clock;

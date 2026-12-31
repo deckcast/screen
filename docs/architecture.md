@@ -21,6 +21,7 @@ LayerSource                 a picture that can go on the screen
 │   └── SongVideoSource     a karaoke video                         + ClockFollower
 ├── DrawnSource             draws a dc_ui widget
 │   ├── LyricsSource        the lyrics, word by word                + ClockFollower
+│   ├── QuestionSource      a question of the quiz, at the time of the program
 │   ├── MessageSource       a message
 │   └── CodeSource          the code for the pairing
 └── CdgSource               CD+G graphics                           + ClockFollower
@@ -37,7 +38,7 @@ ScreenOutput                a screen that shows layers
 `DisplayOutput` uses the DRM/KMS interface of Linux with atomic updates. Each layer goes to a plane of the display hardware:
 
 - A video goes in as YUV planes. The hardware scales it and converts its colors, so the processor only copies the frame. The copy stays until the decoder and the display can share memory.
-- The lyrics and the messages go in as RGB, at the size of their place. They are drawn only when they change.
+- The lyrics, the quiz and the messages go in as RGB, at the size of their place. They are drawn only when they change.
 - The hardware checks each new arrangement of planes first. When it refuses, the processor mixes the layers, and one plane shows the result. Thus the output also works on display hardware with only one plane.
 - Two buffers for each plane change places at the refresh of the TV, so that no half picture shows.
 
@@ -99,6 +100,7 @@ The table has the results of `screen_player_bench` on a cloud computer (2.1 GHz 
 | `BM_KaraokeFrame` | A new 720×576 video frame scaled to 1920×1080, with the lyrics in a window | 7.8 ms |
 | `BM_LyricsWord/672` | A new word in a lyrics window | 0.8 ms |
 | `BM_LyricsWord/1920` | A new word in lyrics on the full screen | 8.8 ms |
+| `BM_QuestionStep` | One step of a quiz question on the full screen, 5 in a second | 5.0 ms, on a faster computer |
 | `BM_CdgFrame` | CD+G graphics at 1440×1080 | 1.3 ms |
 | `BM_CdgJump` | A jump to the end of a CD+G song of 4 minutes | 5.0 ms |
 

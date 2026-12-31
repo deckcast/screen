@@ -3,12 +3,13 @@
 #pragma once
 
 /// @file
-/// The sources that the player draws itself with the widgets of dc_ui: the lyrics and the messages.
+/// The sources that the player draws itself with the widgets of dc_ui: the lyrics, the quiz and the messages.
 
 #include <deckcast/base/result.hpp>
 #include <deckcast/base/types.hpp>
 #include <deckcast/client/screen_message.hpp>
 #include <deckcast/ui/lyrics.hpp>
+#include <deckcast/ui/question.hpp>
 #include <deckcast/ui/root.hpp>
 #include <deckcast/ui/surface.hpp>
 
@@ -16,6 +17,7 @@
 #include <deckcast/screen/song_clock.hpp>
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -66,6 +68,29 @@ private:
     ui::LyricsView* view_{nullptr};
     f64 end_{0.0};
     f64 time_{0.0};
+};
+
+/// Shows a question of the quiz, with the count-down before it and the time to answer. All the screens of a room use
+/// the clock of the program, so that they open the question together.
+class QuestionSource final : public DrawnSource {
+public:
+    /// Gives the time of the program in nanoseconds.
+    using ProgramClock = std::function<s64()>;
+
+    /// Makes the source. What the clock uses must live longer than the source.
+    QuestionSource(const client::QuestionContent& content, ProgramClock clock);
+
+    /// Moves the bar and the count-down. The time of the frame is not necessary.
+    bool update(f64 now) override;
+
+    /// A question always has a picture.
+    [[nodiscard]] bool visible() const override { return true; }
+
+private:
+    ProgramClock clock_;
+    s64 opens_ns_;
+    s64 closes_ns_;
+    ui::QuestionView* view_{nullptr};
 };
 
 /// Shows a message in the middle of the screen, for example when there is no video.

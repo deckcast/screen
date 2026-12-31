@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <map>
 #include <string>
 
@@ -42,6 +43,7 @@ protected:
     f64 now_{0.0};
     Stage stage_{player_,
                  clock_,
+                 [this] { return static_cast<s64>(now_ * 1e9); },
                  [this](const ScreenMedia& media) {
                      const auto found = files_.find(media.value);
                      return found != files_.end() ? std::optional(found->second) : std::nullopt;
@@ -66,6 +68,20 @@ TEST_F(StageTest, KeepsTheVideoOfTheNextLayout) {
     stage_.show({{{}, client::TextContent{"Title", ""}}});
     EXPECT_FALSE(stage_.has_video());
     EXPECT_FALSE(stage_.video().has_value());
+}
+
+/// A question of the quiz fills the screen, and its count-down follows the clock of the program.
+TEST_F(StageTest, ShowsAQuestion) {
+    client::QuestionContent question{"Question 1 of 2", "Name it", {"A", "B"}, 2'000'000'000, 12'000'000'000};
+    stage_.show({{{}, question}});
+    const auto blue = [this] {
+        return std::ranges::count_if(output_.image()->pixels, [](ui::Color c) { return c.b > 200 && c.r < 130; });
+    };
+    tick(now_);
+    EXPECT_LT(blue(), 100) << "The answers do not show before the question opens.";
+    now_ = 2.5;
+    tick(now_);
+    EXPECT_GT(blue(), 3000);
 }
 
 /// A video whose file comes later starts then.

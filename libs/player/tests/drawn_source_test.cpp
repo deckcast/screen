@@ -83,6 +83,33 @@ TEST(CodeSource, ShowsTheCode) {
     EXPECT_GT(bright, 1500);
 }
 
+/// The question paints again only when the picture changes, also when the display shows more frames.
+TEST(QuestionSource, FollowsTheClockOfTheProgram) {
+    s64 time = 0;
+    QuestionSource source({"Question 1 of 2", "Name it", {"A", "B"}, 3'000'000'000, 13'000'000'000},
+                          [&time] { return time; });
+    std::vector<ui::Color> pixels(320 * 180);
+    const PixelView view{pixels.data(), 320, 180, 320};
+    EXPECT_TRUE(source.visible());
+    source.draw(view);
+    const auto count_down = pixels;
+    for (int frame = 0; frame < 60; ++frame) {
+        time = 4'000'000'000 + frame * 16'666'667;
+        source.update(0.0);
+        source.draw(view);
+    }
+    EXPECT_NE(pixels, count_down);
+    EXPECT_LE(source.paints(), 8U) << "One second has about 5 steps.";
+    time = 60'000'000'000;
+    source.update(0.0);
+    source.draw(view);
+    const u64 paints = source.paints();
+    time += 1'000'000'000;
+    EXPECT_FALSE(source.update(0.0)) << "The picture does not change after the end.";
+    source.draw(view);
+    EXPECT_EQ(source.paints(), paints);
+}
+
 /// The source fills targets of all sizes, and paints again only for a new size.
 TEST(MessageSource, FillsEachSize) {
     MessageSource message("No video", "Text");
