@@ -52,6 +52,8 @@ deckcast-screen --control screen/program.json --name Stage
 2. A person types the code in the program. The screen keeps the pairing in the file, so it needs no code at the next start.
 3. The program sends the layout, the files and the time of the song. From this time the screen shows only what the program sends.
 
+The program can also send a question of its quiz. All the screens open the question at the same time, because they use the clock of the program. An older version of Screen shows no picture during a quiz.
+
 When the connection stops, the last layout stays on the screen, and the screen connects again. It also finds a program that has a new address. When the program removes the screen, a new code shows.
 
 The search does not cross to other networks, and some networks block it. Then give the address with `--program`.

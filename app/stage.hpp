@@ -8,6 +8,7 @@
 #include <deckcast/base/types.hpp>
 #include <deckcast/client/screen_message.hpp>
 
+#include <deckcast/screen/drawn_source.hpp>
 #include <deckcast/screen/fallback_source.hpp>
 #include <deckcast/screen/player.hpp>
 #include <deckcast/screen/song_clock.hpp>
@@ -34,8 +35,10 @@ struct DecodeOptions {
 /// picture continues with no break.
 class Stage {
 public:
-    /// Uses a player and a clock, which must live longer than the stage.
-    Stage(Player& player, const SongClock& clock, FindMedia find, DecodeOptions decode);
+    /// Uses a player, a clock for the song and a clock of the program for the quiz. They must live longer than the
+    /// stage.
+    Stage(Player& player, const SongClock& clock, QuestionSource::ProgramClock program_clock, FindMedia find,
+          DecodeOptions decode);
 
     /// Replaces the layout.
     void show(const std::vector<client::ScreenZone>& zones);
@@ -78,6 +81,7 @@ private:
 
     Player& player_;
     const SongClock& clock_;
+    QuestionSource::ProgramClock program_clock_;
     FindMedia find_;
     DecodeOptions decode_;
     std::vector<Shown> zones_;

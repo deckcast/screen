@@ -6,7 +6,6 @@
 #include <deckcast/base/text.hpp>
 
 #include <deckcast/screen/cdg_source.hpp>
-#include <deckcast/screen/drawn_source.hpp>
 
 #include <algorithm>
 #include <utility>
@@ -29,8 +28,13 @@ bool is_cdg(const std::filesystem::path& file) {
 }  // namespace
 
 /// Keeps the parts.
-Stage::Stage(Player& player, const SongClock& clock, FindMedia find, DecodeOptions decode)
-    : player_(player), clock_(clock), find_(std::move(find)), decode_(decode) {}
+Stage::Stage(Player& player, const SongClock& clock, QuestionSource::ProgramClock program_clock, FindMedia find,
+             DecodeOptions decode)
+    : player_(player),
+      clock_(clock),
+      program_clock_(std::move(program_clock)),
+      find_(std::move(find)),
+      decode_(decode) {}
 
 /// Takes each old picture with an equal content one time.
 void Stage::show(const std::vector<client::ScreenZone>& zones) {
@@ -63,6 +67,8 @@ Stage::Shown Stage::make(const client::ScreenZone& zone) const {
         out.source = std::make_shared<LyricsSource>(*lyrics, clock_);
     } else if (const auto* text = std::get_if<client::TextContent>(&zone.content)) {
         out.source = std::make_shared<MessageSource>(text->title, text->text);
+    } else if (const auto* question = std::get_if<client::QuestionContent>(&zone.content)) {
+        out.source = std::make_shared<QuestionSource>(*question, program_clock_);
     }
     return out;
 }

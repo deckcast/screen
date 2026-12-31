@@ -10,6 +10,7 @@
 #include <deckcast/ui/layout.hpp>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace dc::screen {
@@ -18,6 +19,8 @@ namespace {
 
 /// The size of the lyrics in logical pixels: a line of about 24 letters, the next line and the dots.
 constexpr ui::Size kLyricsSize{460, 150};
+/// The size of a question in logical pixels. The view fits its text to each size.
+constexpr ui::Size kQuestionSize{960, 540};
 /// The size of a message in logical pixels.
 constexpr ui::Size kMessageSize{560, 315};
 /// The size of a pairing code in logical pixels: the code fills most of the width.
@@ -32,6 +35,16 @@ std::vector<ui::LyricLine> display_lines(const client::LyricsContent& lyrics) {
             words.emplace_back(word.text, word.start);
         }
         out.emplace_back(std::move(words), line.end);
+    }
+    return out;
+}
+
+/// Gives the question of the quiz display.
+ui::Question display_question(const client::QuestionContent& content) {
+    ui::Question out{content.title, content.text, content.choices, std::nullopt, {}};
+    if (content.right) {
+        out.right = *content.right;
+        out.counts.assign(content.counts.begin(), content.counts.end());
     }
     return out;
 }
@@ -92,6 +105,23 @@ LyricsSource::LyricsSource(const client::LyricsContent& lyrics, const SongClock&
 bool LyricsSource::update(f64 now) {
     time_ = song_time(now);
     view_->set_time(time_);
+    return root().needs_repaint();
+}
+
+// --- QuestionSource -----------------------------------------------------------------------
+
+/// Puts a QuestionView on the full area, with the time of now.
+QuestionSource::QuestionSource(const client::QuestionContent& content, ProgramClock clock)
+    : DrawnSource(kQuestionSize), clock_(std::move(clock)), opens_ns_(content.opens_ns), closes_ns_(content.closes_ns) {
+    view_ = &root().set_content(std::make_unique<ui::QuestionView>(display_question(content)));
+    update(0.0);
+}
+
+/// Gives the time to the view. The view asks for a repaint only when the picture changes.
+bool QuestionSource::update(f64 /*now*/) {
+    const auto seconds = [](s64 ns) { return static_cast<f64>(ns) / 1e9; };
+    const s64 time = clock_();
+    view_->set_time({seconds(opens_ns_ - time), seconds(closes_ns_ - time), seconds(closes_ns_ - opens_ns_)});
     return root().needs_repaint();
 }
 
